@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Canto ETA [🎤🎸🥁] Show Unificado por Dia (OFFLINE v4)</title>
+    <title>Canto ETA [🎤🎸🥁] Show Unificado por Dia (OFFLINE v5)</title>
     <style>
         :root {
             --bg-color: #121212;
@@ -155,6 +155,19 @@
             padding-right: 4px;
         }
 
+        .setlist-separator {
+            font-size: 0.72rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #ffcc80;
+            background: rgba(255, 152, 0, 0.12);
+            border-left: 3px solid var(--accent-color);
+            padding: 6px 10px;
+            border-radius: 6px;
+            margin-top: 4px;
+        }
+
         .song-item {
             background: rgba(255,255,255,0.05);
             border: 1px solid rgba(255,255,255,0.08);
@@ -173,6 +186,10 @@
         .song-item.active {
             background: rgba(255, 152, 0, 0.22);
             border-color: var(--accent-color);
+        }
+        .song-item.no-media {
+            border-style: dashed;
+            border-color: rgba(255, 255, 255, 0.18);
         }
         .song-item-main {
             flex: 1;
@@ -196,6 +213,14 @@
         .song-item-meta {
             font-size: 0.71rem;
             color: var(--subtext-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .song-item-note {
+            font-size: 0.69rem;
+            color: #ffe082;
+            font-style: italic;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -235,9 +260,10 @@
             white-space: nowrap;
             flex-shrink: 0;
         }
-        .pill-apres { background: rgba(33, 150, 243, 0.25); color: #90caf9; }
-        .pill-stems { background: rgba(233, 30, 99, 0.25); color: #f48fb1; }
-        .pill-wait  { background: rgba(255, 255, 255, 0.1); color: #999; }
+        .pill-apres   { background: rgba(33, 150, 243, 0.25); color: #90caf9; }
+        .pill-stems   { background: rgba(233, 30, 99, 0.25); color: #f48fb1; }
+        .pill-nomedia { background: rgba(255, 193, 7, 0.22); color: #ffe082; }
+        .pill-wait    { background: rgba(255, 255, 255, 0.1); color: #999; }
 
         .nav-tabs {
             display: flex;
@@ -267,7 +293,17 @@
 
         .song-title-box { text-align: center; }
         .song-title-box h3 { margin: 0 0 4px 0; font-size: 1.25rem; color: #fff; }
-        .song-title-box small { color: #ff4; font-size: 0.85rem; text-transform: uppercase; }
+        .song-title-box small { color: #ff4; font-size: 0.85rem; text-transform: uppercase; display: block; }
+        .song-note-banner {
+            margin-top: 6px;
+            display: inline-block;
+            background: rgba(255, 193, 7, 0.15);
+            border: 1px solid rgba(255, 193, 7, 0.35);
+            color: #ffe082;
+            font-size: 0.78rem;
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
 
         .timer-box {
             text-align: center;
@@ -360,6 +396,17 @@
         .btn-fill-2 { background: var(--fill-color-2); color: #fff; }
         .btn-fill-3 { background: var(--fill-color-3); color: #fff; }
         .btn-fill.armed { animation: pulse 0.8s infinite alternate; background: #ff5252 !important; }
+
+        .nomedia-box {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px dashed rgba(255, 193, 7, 0.45);
+            border-radius: 12px;
+            padding: 18px 14px;
+            text-align: center;
+            color: #ffe082;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
 
         @keyframes pulse {
             from { opacity: 1; transform: scale(1); }
@@ -470,7 +517,7 @@
         <div id="setlistBox" class="setlist-box">
             <div style="font-size:0.78rem; color:var(--subtext-color); line-height:1.45; background:rgba(0,0,0,0.25); padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
                 <b>Como usar offline:</b><br>
-                Selecione a pasta <code>audios</code> (ou a pasta raiz do show) com subpastas dos dias (ex: <code>domingo</code>, <code>segunda</code>, <code>quinta</code>, <code>sabado</code>).<br>
+                Selecione a pasta extraída do ZIP (contendo <code>setlist.json</code> e <code>audios/</code>) ou a pasta com subpastas dos dias (<code>domingo</code>, <code>segunda</code>, <code>quinta</code>, <code>sabado</code>).<br>
                 Você pode reordenar as músicas do dia na hora usando os botões <b>▲ / ▼</b> sem renomear arquivos.
             </div>
         </div>
@@ -492,7 +539,8 @@
         <div id="playerTab" class="tab-content active">
             <div class="song-title-box">
                 <h3 id="songTitle">Selecione a pasta raiz</h3>
-                <small id="songInterpreter">As subpastas dos dias serão detectadas automaticamente</small>
+                <small id="songInterpreter">setlist.json ou subpastas dos dias serão detectados automaticamente</small>
+                <div id="songNoteBanner" class="song-note-banner" style="display:none;"></div>
             </div>
 
             <div class="timer-box">
@@ -551,6 +599,12 @@
                     <button id="btnStopStems" class="ctrl-btn btn-stop" style="grid-column:span 2;" disabled>■ STOP / FIM</button>
                 </div>
                 <div id="stemsContainer" class="stems-container"></div>
+            </div>
+
+            <!-- CONTROLES: MODO SEM MÍDIA (VIOLÃO / AO VIVO) -->
+            <div id="controlsNoMedia" class="nomedia-box" style="display:none;">
+                🎸 <b>Execução Ao Vivo / Sem Playback</b><br>
+                Esta entrada não utiliza áudio pré-gravado. Quando terminar, avance para a próxima música pelo botão abaixo ou pelo Pedal MIDI.
             </div>
 
             <!-- NAVEGAÇÃO RÁPIDA ENTRE MÚSICAS DO DIA -->
@@ -643,7 +697,7 @@
     function normalizeKey(str) {
         return (str || "")
             .toUpperCase()
-            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .normalize("NFD").replace(/[̀-ͯ]/g, "")
             .replace(/-FEIRA/g, "")
             .replace(/[^A-Z0-9]+/g, " ")
             .trim();
@@ -675,6 +729,7 @@
     const activeModeBadge = document.getElementById('activeModeBadge');
     const songTitleEl = document.getElementById('songTitle');
     const songInterpreterEl = document.getElementById('songInterpreter');
+    const songNoteBanner = document.getElementById('songNoteBanner');
     const timerDisplay = document.getElementById('timerDisplay');
     const statusDisplay = document.getElementById('statusDisplay');
     const progressBarBg = document.getElementById('progressBarBg');
@@ -685,6 +740,7 @@
     const optionsStems = document.getElementById('optionsStems');
     const controlsApres = document.getElementById('controlsApres');
     const controlsStems = document.getElementById('controlsStems');
+    const controlsNoMedia = document.getElementById('controlsNoMedia');
     const btnSwitchToStems = document.getElementById('btnSwitchToStems');
     const btnSwitchToApres = document.getElementById('btnSwitchToApres');
 
@@ -810,12 +866,12 @@
         const body = orderMatch ? orderMatch[2] : noExt;
 
         const baseClean = body
-            .replace(/[-_](loop|trk1|trk2|trk3|fill1|fill2|fill3|fim|stop|climax|principal)$/i, "")
+            .replace(/[-_](loop|trk1|trk2|trk3|fill1|fill2|fill3|fim|stop|climax|principal|parte1|part1)$/i, "")
             .trim();
 
         const groupKey = baseClean
             .toLowerCase()
-            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .normalize("NFD").replace(/[̀-ͯ]/g, "")
             .replace(/[^a-z0-9]+/g, " ")
             .trim();
 
@@ -845,6 +901,7 @@
     }
 
     function detectModeForFiles(files) {
+        if (!files || files.length === 0) return 'nomedia';
         const hasFills = files.some(f => {
             const n = f.name.toLowerCase();
             return n.includes('-fill') || n.includes('_fill') || n.includes('-trk2') || n.includes('-trk3');
@@ -852,17 +909,330 @@
         return hasFills ? 'stems' : 'apres';
     }
 
-    function processRootDirectory(fileList) {
-        const audioFiles = Array.from(fileList || []).filter(f =>
-            f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(f.name)
-        );
+    function isAudioFile(f) {
+        return f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(f.name);
+    }
 
-        if (audioFiles.length === 0) {
-            toastMessage.textContent = 'Nenhum arquivo de áudio encontrado na pasta selecionada.';
-            return;
+    function buildFileLookupMap(allFiles) {
+        const byRelPath = new Map();
+        const byBaseName = new Map();
+
+        for (const f of allFiles) {
+            if (!isAudioFile(f)) continue;
+            const rel = (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+            const parts = rel.split('/').filter(Boolean);
+            // Strip root folder prefix (e.g. "show_zip/audios/quinta/01.mp3" -> "audios/quinta/01.mp3")
+            const subRel = parts.length > 1 ? parts.slice(1).join('/').toLowerCase() : rel.toLowerCase();
+            byRelPath.set(subRel, f);
+            byRelPath.set(rel.toLowerCase(), f);
+
+            const base = parts[parts.length - 1].toLowerCase();
+            if (!byBaseName.has(base)) byBaseName.set(base, []);
+            byBaseName.get(base).push(f);
         }
 
-        pararTudoGlobal();
+        return function resolveAudioFile(refPath, dayHint) {
+            if (!refPath) return null;
+            const cleanRef = String(refPath).replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\//, '').toLowerCase();
+            if (byRelPath.has(cleanRef)) return byRelPath.get(cleanRef);
+            if (byRelPath.has('audios/' + cleanRef)) return byRelPath.get('audios/' + cleanRef);
+
+            // Suffix match on relative paths
+            for (const [k, f] of byRelPath.entries()) {
+                if (k.endsWith('/' + cleanRef) || k === cleanRef) return f;
+            }
+
+            const baseName = cleanRef.split('/').pop();
+            const candidates = byBaseName.get(baseName) || [];
+            if (candidates.length === 1) return candidates[0];
+            if (candidates.length > 1 && dayHint) {
+                const normDay = normalizeKey(dayHint);
+                const dayMatch = candidates.find(c => normalizeKey(c.webkitRelativePath || '').includes(normDay));
+                if (dayMatch) return dayMatch;
+            }
+            return candidates[0] || null;
+        };
+    }
+
+    function isStudyItem(raw) {
+        if (!raw || typeof raw !== 'object') return false;
+        if (raw.estudo === true || raw.study === true || raw.ignorar === true) return true;
+        const fields = [raw.tipo, raw.type, raw.categoria, raw.category, raw.status, raw.tag, raw.grupo, raw.secao];
+        for (const val of fields) {
+            if (typeof val === 'string' && normalizeKey(val) === 'ESTUDO') return true;
+        }
+        return false;
+    }
+
+    function isSeparatorItem(raw) {
+        if (!raw || typeof raw !== 'object') return false;
+        const t = normalizeKey(raw.tipo || raw.type || raw.kind || '');
+        return t === 'SEPARADOR' || t === 'SEPARATOR' || t === 'HEADER' || t === 'DIVIDER' || t === 'BLOCO' || raw.separador === true;
+    }
+
+    function isNoMediaItem(raw, resolvedFiles, roleMap) {
+        if (raw.semMedia === true || raw.sem_media === true || raw.noMedia === true || raw.no_media === true || raw.aoVivo === true) return true;
+        const t = normalizeKey(raw.tipo || raw.type || raw.modo || raw.mode || '');
+        if (t === 'SEM MEDIA' || t === 'SEMMIDIA' || t === 'NOMEDIA' || t === 'VIOLAO' || t === 'AO VIVO') return true;
+        const hasAnyRoleFile = roleMap && (roleMap.parte1 || roleMap.loop || roleMap.ending || (roleMap.fills && roleMap.fills.length > 0));
+        return resolvedFiles.length === 0 && !hasAnyRoleFile;
+    }
+
+    function isClosingTitle(title) {
+        const n = normalizeKey(title);
+        return n.includes('ENCERRAMENTO') || n.includes('FINALIZACAO') || n.includes('AGRADECIMENTO');
+    }
+
+    function extractAudioRoles(raw, resolveAudioFile, dayHint) {
+        const roleMap = { parte1: null, loop: null, ending: null, fills: [] };
+        const files = [];
+
+        const pushUnique = (f) => {
+            if (f && !files.includes(f)) files.push(f);
+        };
+
+        // 1. Explicit role object: raw.audios = { parte1: "...", loop: "...", ending: "..." } or array
+        const audiosField = raw.audios || raw.arquivos || raw.tracks || raw.faixas || raw.files || raw.midia || raw.media;
+
+        if (audiosField && !Array.isArray(audiosField) && typeof audiosField === 'object') {
+            const p1Ref = audiosField.parte1 || audiosField.part1 || audiosField.principal || audiosField.main || audiosField.musica;
+            const lpRef = audiosField.loop || audiosField.instrumental || audiosField.base;
+            const endRef = audiosField.ending || audiosField.fim || audiosField.climax || audiosField.stop || audiosField.final;
+
+            if (p1Ref) { roleMap.parte1 = resolveAudioFile(p1Ref, dayHint); pushUnique(roleMap.parte1); }
+            if (lpRef) { roleMap.loop = resolveAudioFile(lpRef, dayHint); pushUnique(roleMap.loop); }
+            if (endRef) { roleMap.ending = resolveAudioFile(endRef, dayHint); pushUnique(roleMap.ending); }
+
+            for (const fKey of ['fill1', 'fill2', 'fill3']) {
+                if (audiosField[fKey]) {
+                    const ff = resolveAudioFile(audiosField[fKey], dayHint);
+                    if (ff) { roleMap.fills.push(ff); pushUnique(ff); }
+                }
+            }
+        } else if (Array.isArray(audiosField)) {
+            for (const entry of audiosField) {
+                if (typeof entry === 'string') {
+                    const f = resolveAudioFile(entry, dayHint);
+                    pushUnique(f);
+                } else if (entry && typeof entry === 'object') {
+                    const ref = entry.arquivo || entry.file || entry.path || entry.src || entry.url || entry.nome;
+                    const role = normalizeKey(entry.papel || entry.role || entry.tipo || entry.type || '');
+                    const f = resolveAudioFile(ref, dayHint);
+                    if (f) {
+                        pushUnique(f);
+                        if (role === 'PARTE1' || role === 'PART1' || role === 'PRINCIPAL' || role === 'MUSICA') roleMap.parte1 = f;
+                        else if (role === 'LOOP' || role === 'BASE') roleMap.loop = f;
+                        else if (role === 'ENDING' || role === 'FIM' || role === 'CLIMAX' || role === 'STOP') roleMap.ending = f;
+                        else if (role.startsWith('FILL')) roleMap.fills.push(f);
+                    }
+                }
+            }
+        } else if (typeof audiosField === 'string') {
+            const f = resolveAudioFile(audiosField, dayHint);
+            pushUnique(f);
+        }
+
+        // Top-level role shortcuts if present
+        for (const [k, target] of [['parte1', 'parte1'], ['part1', 'parte1'], ['loop', 'loop'], ['ending', 'ending'], ['fim', 'ending'], ['climax', 'ending']]) {
+            if (raw[k] && typeof raw[k] === 'string' && !roleMap[target]) {
+                const f = resolveAudioFile(raw[k], dayHint);
+                if (f) { roleMap[target] = f; pushUnique(f); }
+            }
+        }
+        if (raw.arquivo && typeof raw.arquivo === 'string') {
+            pushUnique(resolveAudioFile(raw.arquivo, dayHint));
+        }
+
+        // Infer missing roles from filenames when files exist
+        for (const f of files) {
+            const nl = f.name.toLowerCase();
+            if (!roleMap.loop && (nl.includes('-loop') || nl.includes('_loop'))) roleMap.loop = f;
+            else if (!roleMap.ending && (nl.includes('-fim') || nl.includes('_fim') || nl.includes('-stop') || nl.includes('-climax') || nl.includes('-ending'))) roleMap.ending = f;
+            else if (!roleMap.parte1 && (nl.includes('-parte1') || nl.includes('_parte1') || nl.includes('-part1') || nl.includes('-principal'))) roleMap.parte1 = f;
+        }
+
+        return { files, roleMap };
+    }
+
+    function normalizeJsonItemsToEntries(rawList, resolveAudioFile, dayHint) {
+        const entries = [];
+        let pendingClosingGroup = null;
+
+        const flushClosingGroup = () => {
+            if (!pendingClosingGroup) return;
+            entries.push(pendingClosingGroup);
+            pendingClosingGroup = null;
+        };
+
+        for (let i = 0; i < rawList.length; i++) {
+            const raw = rawList[i];
+            if (!raw || typeof raw !== 'object') continue;
+            if (isStudyItem(raw)) continue;
+
+            if (isSeparatorItem(raw)) {
+                flushClosingGroup();
+                const sepLabel = prettifyUnderscores(raw.titulo || raw.title || raw.texto || raw.label || raw.nome || 'Bloco');
+                entries.push({
+                    entryType: 'separator',
+                    title: sepLabel
+                });
+                continue;
+            }
+
+            const title = prettifyUnderscores(raw.titulo || raw.title || raw.musica || raw.nome || raw.name || `Item ${i + 1}`);
+            const subtitle = prettifyUnderscores(raw.interprete || raw.cantor || raw.artista || raw.subtitle || raw.subtitulo || '');
+            const note = (raw.anotacao || raw.anotacoes || raw.nota || raw.note || raw.obs || raw.observacao || '').toString().trim();
+
+            const { files, roleMap } = extractAudioRoles(raw, resolveAudioFile, dayHint);
+            const noMedia = isNoMediaItem(raw, files, roleMap);
+
+            // Group consecutive closing tracks (e.g., 15, 16, 17 Encerramento parte1/loop/ending) into a single entry
+            if (!noMedia && isClosingTitle(title)) {
+                if (!pendingClosingGroup) {
+                    pendingClosingGroup = {
+                        entryType: 'song',
+                        isNoMedia: false,
+                        title,
+                        subtitle,
+                        note,
+                        files: [],
+                        roleMap: { parte1: null, loop: null, ending: null, fills: [] },
+                        detectedMode: 'apres',
+                        decodedCache: null
+                    };
+                }
+                for (const f of files) {
+                    if (!pendingClosingGroup.files.includes(f)) pendingClosingGroup.files.push(f);
+                }
+                if (roleMap.parte1 && !pendingClosingGroup.roleMap.parte1) pendingClosingGroup.roleMap.parte1 = roleMap.parte1;
+                if (roleMap.loop && !pendingClosingGroup.roleMap.loop) pendingClosingGroup.roleMap.loop = roleMap.loop;
+                if (roleMap.ending && !pendingClosingGroup.roleMap.ending) pendingClosingGroup.roleMap.ending = roleMap.ending;
+
+                // Assign positional fallback if roles weren't explicitly tagged on the 3 separate rows
+                if (!pendingClosingGroup.roleMap.parte1 && files[0] && pendingClosingGroup.files.length === 1) {
+                    pendingClosingGroup.roleMap.parte1 = files[0];
+                } else if (!pendingClosingGroup.roleMap.loop && files[0] && pendingClosingGroup.files.length === 2) {
+                    pendingClosingGroup.roleMap.loop = files[0];
+                } else if (!pendingClosingGroup.roleMap.ending && files[0] && pendingClosingGroup.files.length >= 3) {
+                    pendingClosingGroup.roleMap.ending = files[0];
+                }
+
+                if (note && !pendingClosingGroup.note) pendingClosingGroup.note = note;
+                if (subtitle && !pendingClosingGroup.subtitle) pendingClosingGroup.subtitle = subtitle;
+                continue;
+            } else {
+                flushClosingGroup();
+            }
+
+            let detectedMode = 'apres';
+            if (noMedia) {
+                detectedMode = 'nomedia';
+            } else {
+                const rawMode = normalizeKey(raw.modo || raw.mode || '');
+                if (rawMode === 'MULTITRACK' || rawMode === 'STEMS') detectedMode = 'stems';
+                else if (rawMode === 'APRESENTACAO' || rawMode === 'APRES') detectedMode = 'apres';
+                else if (roleMap.parte1 || roleMap.loop || roleMap.ending) detectedMode = 'apres';
+                else detectedMode = detectModeForFiles(files);
+            }
+
+            entries.push({
+                entryType: 'song',
+                isNoMedia: noMedia,
+                title,
+                subtitle,
+                note,
+                files,
+                roleMap,
+                detectedMode,
+                decodedCache: null
+            });
+        }
+
+        flushClosingGroup();
+        return entries;
+    }
+
+    function parseSetlistJson(jsonData, allFiles) {
+        if (!jsonData || typeof jsonData !== 'object') return null;
+        const resolveAudioFile = buildFileLookupMap(allFiles);
+        const groups = new Map();
+
+        // Format A: { versao: 2, dias: { DOMINGO: [...], QUINTA: [...] } } or { days: { ... } }
+        const daysObj = jsonData.dias || jsonData.days || jsonData.programacao || jsonData.roteiros;
+        if (daysObj && typeof daysObj === 'object' && !Array.isArray(daysObj)) {
+            const rawKeys = Object.keys(daysObj);
+            const sortedKeys = rawKeys.sort((a, b) => {
+                const ka = detectDayFromFolderName(a) || normalizeKey(a);
+                const kb = detectDayFromFolderName(b) || normalizeKey(b);
+                const ia = WEEKDAYS_ORDER.findIndex(w => w.key === ka);
+                const ib = WEEKDAYS_ORDER.findIndex(w => w.key === kb);
+                const sa = ia >= 0 ? ia : 50;
+                const sb = ib >= 0 ? ib : 50;
+                if (sa !== sb) return sa - sb;
+                return ka.localeCompare(kb);
+            });
+
+            for (const rawKey of sortedKeys) {
+                const dayVal = daysObj[rawKey];
+                const itemsList = Array.isArray(dayVal) ? dayVal : (dayVal && Array.isArray(dayVal.itens || dayVal.items || dayVal.musicas || dayVal.setlist) ? (dayVal.itens || dayVal.items || dayVal.musicas || dayVal.setlist) : []);
+                const canonicalKey = detectDayFromFolderName(rawKey) || normalizeKey(rawKey) || rawKey.toUpperCase();
+                const entries = normalizeJsonItemsToEntries(itemsList, resolveAudioFile, canonicalKey);
+                entries.forEach((e, idx) => { e.defaultPos = idx + 1; });
+                if (entries.length > 0) {
+                    groups.set(canonicalKey, { key: canonicalKey, label: canonicalKey, entries });
+                }
+            }
+        }
+        // Format B: Flat array { versao: 2, itens: [...] } or { setlist: [...] } or root array
+        else {
+            const flatList = Array.isArray(jsonData)
+                ? jsonData
+                : (jsonData.itens || jsonData.items || jsonData.musicas || jsonData.setlist || jsonData.roteiro);
+
+            if (Array.isArray(flatList)) {
+                // Check if items specify a day field; otherwise put under SHOW / dia
+                const hasDayField = flatList.some(it => it && typeof it === 'object' && (it.dia || it.day));
+                if (hasDayField) {
+                    const bucket = new Map();
+                    for (const it of flatList) {
+                        if (!it || typeof it !== 'object') continue;
+                        const dRaw = it.dia || it.day || 'SHOW';
+                        const dKey = detectDayFromFolderName(dRaw) || normalizeKey(dRaw) || 'SHOW';
+                        if (!bucket.has(dKey)) bucket.set(dKey, []);
+                        bucket.get(dKey).push(it);
+                    }
+                    const sortedKeys = Array.from(bucket.keys()).sort((a, b) => {
+                        const ia = WEEKDAYS_ORDER.findIndex(w => w.key === a);
+                        const ib = WEEKDAYS_ORDER.findIndex(w => w.key === b);
+                        const sa = ia >= 0 ? ia : 50;
+                        const sb = ib >= 0 ? ib : 50;
+                        return sa !== sb ? sa - sb : a.localeCompare(b);
+                    });
+                    for (const dKey of sortedKeys) {
+                        const entries = normalizeJsonItemsToEntries(bucket.get(dKey), resolveAudioFile, dKey);
+                        entries.forEach((e, idx) => { e.defaultPos = idx + 1; });
+                        if (entries.length > 0) {
+                            groups.set(dKey, { key: dKey, label: dKey, entries });
+                        }
+                    }
+                } else {
+                    const defaultLabel = detectDayFromFolderName(jsonData.dia || jsonData.titulo || '') || 'SHOW';
+                    const entries = normalizeJsonItemsToEntries(flatList, resolveAudioFile, defaultLabel);
+                    entries.forEach((e, idx) => { e.defaultPos = idx + 1; });
+                    if (entries.length > 0) {
+                        groups.set(defaultLabel, { key: defaultLabel, label: defaultLabel, entries });
+                    }
+                }
+            }
+        }
+
+        return groups.size > 0 ? groups : null;
+    }
+
+    function processAudioFallback(allFiles) {
+        const audioFiles = allFiles.filter(isAudioFile);
+        if (audioFiles.length === 0) return null;
+
         const rawDays = new Map();
 
         for (const file of audioFiles) {
@@ -920,10 +1290,14 @@
 
             if (!dayEntry.songMap.has(gKey)) {
                 dayEntry.songMap.set(gKey, {
+                    entryType: 'song',
+                    isNoMedia: false,
                     orderNum: meta.orderNum,
                     title: meta.displayTitle || prettifyUnderscores(file.name),
                     subtitle: meta.displaySubtitle,
+                    note: '',
                     files: [],
+                    roleMap: null,
                     detectedMode: null,
                     decodedCache: null
                 });
@@ -939,37 +1313,80 @@
             return a.label.localeCompare(b.label);
         });
 
-        dayGroups = new Map();
+        const groups = new Map();
         for (const d of sortedDays) {
-            const songs = Array.from(d.songMap.values()).sort((a, b) => {
+            const entries = Array.from(d.songMap.values()).sort((a, b) => {
                 if (a.orderNum !== b.orderNum) return a.orderNum - b.orderNum;
                 return a.title.localeCompare(b.title);
             });
-            songs.forEach((s, idx) => {
+            entries.forEach((s, idx) => {
                 s.defaultPos = idx + 1;
                 s.files.sort((fa, fb) => fa.name.localeCompare(fb.name));
                 s.detectedMode = detectModeForFiles(s.files);
             });
-            dayGroups.set(d.key, { key: d.key, label: d.label, songs });
+            groups.set(d.key, { key: d.key, label: d.label, entries });
         }
 
+        return groups;
+    }
+
+    async function processRootDirectory(fileList) {
+        const allFiles = Array.from(fileList || []);
+        if (allFiles.length === 0) {
+            toastMessage.textContent = 'Nenhum arquivo encontrado na pasta selecionada.';
+            return;
+        }
+
+        pararTudoGlobal();
+
+        // Check for setlist.json first
+        const setlistFile = allFiles.find(f => f.name.toLowerCase() === 'setlist.json');
+        let loadedGroups = null;
+        let usedJson = false;
+
+        if (setlistFile) {
+            try {
+                const text = await setlistFile.text();
+                const parsed = JSON.parse(text);
+                loadedGroups = parseSetlistJson(parsed, allFiles);
+                if (loadedGroups) usedJson = true;
+            } catch (err) {
+                console.error('Erro ao ler setlist.json:', err);
+                toastMessage.textContent = 'Aviso: falha ao ler setlist.json, carregando por pastas...';
+            }
+        }
+
+        if (!loadedGroups) {
+            loadedGroups = processAudioFallback(allFiles);
+        }
+
+        if (!loadedGroups || loadedGroups.size === 0) {
+            toastMessage.textContent = 'Nenhum roteiro ou arquivo de áudio válido encontrado.';
+            return;
+        }
+
+        dayGroups = loadedGroups;
         renderDaysBar();
 
         const todayIdx = new Date().getDay();
         const todayKey = WEEKDAYS_ORDER[todayIdx]?.key;
-        const initialDay = dayGroups.has(todayKey) ? todayKey : sortedDays[0].key;
+        const firstKey = Array.from(dayGroups.keys())[0];
+        const initialDay = dayGroups.has(todayKey) ? todayKey : firstKey;
 
         selectDay(initialDay);
+        if (usedJson) {
+            toastMessage.textContent = '✅ Roteiro carregado via setlist.json!';
+        }
     }
 
     rootFolderInput.addEventListener('change', (e) => processRootDirectory(e.target.files));
 
     btnResetOrder.addEventListener('click', () => {
-        const songs = getActiveSongs();
-        if (songs.length === 0) return;
-        const activeSong = currentSongIndex >= 0 ? songs[currentSongIndex] : null;
-        songs.sort((a, b) => a.defaultPos - b.defaultPos);
-        currentSongIndex = activeSong ? songs.indexOf(activeSong) : 0;
+        const entries = getActiveEntries();
+        if (entries.length === 0) return;
+        const activeEntry = currentSongIndex >= 0 ? entries[currentSongIndex] : null;
+        entries.sort((a, b) => a.defaultPos - b.defaultPos);
+        currentSongIndex = activeEntry ? entries.indexOf(activeEntry) : findNextSongIndex(-1, 1);
         renderSetlistForActiveDay();
         toastMessage.textContent = 'Ordem padrão restaurada.';
     });
@@ -988,15 +1405,20 @@
         setlistBox.innerHTML = `
             <div style="font-size:0.78rem; color:var(--subtext-color); line-height:1.45; background:rgba(0,0,0,0.25); padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
                 <b>Como usar offline:</b><br>
-                Selecione a pasta <code>audios</code> (ou a pasta raiz do show) com subpastas dos dias (ex: <code>domingo</code>, <code>segunda</code>, <code>quinta</code>, <code>sabado</code>).<br>
+                Selecione a pasta extraída do ZIP (contendo <code>setlist.json</code> e <code>audios/</code>) ou a pasta com subpastas dos dias (<code>domingo</code>, <code>segunda</code>, <code>quinta</code>, <code>sabado</code>).<br>
                 Você pode reordenar as músicas do dia na hora usando os botões <b>▲ / ▼</b> sem renomear arquivos.
             </div>`;
         songTitleEl.textContent = 'Selecione a pasta raiz';
-        songInterpreterEl.textContent = 'As subpastas dos dias serão detectadas automaticamente';
+        songInterpreterEl.textContent = 'setlist.json ou subpastas dos dias serão detectados automaticamente';
+        songNoteBanner.style.display = 'none';
         activeModeBadge.textContent = 'Aguardando';
         activeModeBadge.className = 'mode-pill pill-wait';
         toastMessage.textContent = 'Repertório limpo.';
     });
+
+    function countPlayableEntries(entries) {
+        return entries.filter(e => e.entryType !== 'separator').length;
+    }
 
     function renderDaysBar() {
         daysBar.innerHTML = '';
@@ -1011,10 +1433,26 @@
         for (const [key, group] of dayGroups.entries()) {
             const btn = document.createElement('button');
             btn.className = `day-chip ${key === activeDayKey ? 'active' : ''}`;
-            btn.innerHTML = `${group.label}<span class="cnt">(${group.songs.length})</span>`;
+            const count = countPlayableEntries(group.entries);
+            btn.innerHTML = `${group.label}<span class="cnt">(${count})</span>`;
             btn.onclick = () => selectDay(key);
             daysBar.appendChild(btn);
         }
+    }
+
+    function getActiveEntries() {
+        if (!activeDayKey || !dayGroups.has(activeDayKey)) return [];
+        return dayGroups.get(activeDayKey).entries;
+    }
+
+    function findNextSongIndex(fromIdx, direction) {
+        const entries = getActiveEntries();
+        let i = fromIdx + direction;
+        while (i >= 0 && i < entries.length) {
+            if (entries[i].entryType !== 'separator') return i;
+            i += direction;
+        }
+        return -1;
     }
 
     function selectDay(dayKey) {
@@ -1026,24 +1464,19 @@
         renderDaysBar();
         renderSetlistForActiveDay();
 
-        const group = dayGroups.get(dayKey);
-        if (group.songs.length > 0) {
-            selectSong(0);
+        const firstIdx = findNextSongIndex(-1, 1);
+        if (firstIdx >= 0) {
+            selectSong(firstIdx);
         }
     }
 
-    function getActiveSongs() {
-        if (!activeDayKey || !dayGroups.has(activeDayKey)) return [];
-        return dayGroups.get(activeDayKey).songs;
-    }
-
     function moveSong(idx, delta) {
-        const songs = getActiveSongs();
+        const entries = getActiveEntries();
         const targetIdx = idx + delta;
-        if (idx < 0 || idx >= songs.length || targetIdx < 0 || targetIdx >= songs.length) return;
+        if (idx < 0 || idx >= entries.length || targetIdx < 0 || targetIdx >= entries.length) return;
 
-        const [moved] = songs.splice(idx, 1);
-        songs.splice(targetIdx, 0, moved);
+        const [moved] = entries.splice(idx, 1);
+        entries.splice(targetIdx, 0, moved);
 
         if (currentSongIndex === idx) {
             currentSongIndex = targetIdx;
@@ -1057,30 +1490,53 @@
     }
 
     function renderSetlistForActiveDay() {
-        const songs = getActiveSongs();
+        const entries = getActiveEntries();
         setlistBox.innerHTML = '';
-        loadedCountText.textContent = `${activeDayKey} • ${songs.length} música(s)`;
+        const songCount = countPlayableEntries(entries);
+        loadedCountText.textContent = `${activeDayKey} • ${songCount} item(ns)`;
 
-        songs.forEach((song, idx) => {
+        let songNumCounter = 0;
+
+        entries.forEach((entry, idx) => {
+            if (entry.entryType === 'separator') {
+                const sep = document.createElement('div');
+                sep.className = 'setlist-separator';
+                sep.textContent = entry.title;
+                setlistBox.appendChild(sep);
+                return;
+            }
+
+            songNumCounter++;
+            const numLabel = String(songNumCounter).padStart(2, '0');
+            entry.displayNumber = numLabel;
+
             const div = document.createElement('div');
-            div.className = `song-item ${idx === currentSongIndex ? 'active' : ''}`;
+            div.className = `song-item ${idx === currentSongIndex ? 'active' : ''} ${entry.isNoMedia ? 'no-media' : ''}`;
 
-            const pillHtml = song.detectedMode === 'stems'
-                ? `<span class="mode-pill pill-stems">MultiTrack (${song.files.length})</span>`
-                : `<span class="mode-pill pill-apres">Apres (${song.files.length})</span>`;
+            let pillHtml = '';
+            if (entry.isNoMedia || entry.detectedMode === 'nomedia') {
+                pillHtml = `<span class="mode-pill pill-nomedia">🎸 Sem Mídia</span>`;
+            } else if (entry.detectedMode === 'stems') {
+                pillHtml = `<span class="mode-pill pill-stems">MultiTrack (${entry.files.length})</span>`;
+            } else {
+                pillHtml = `<span class="mode-pill pill-apres">Apres (${entry.files.length})</span>`;
+            }
 
-            const numLabel = String(idx + 1).padStart(2, '0');
+            const metaFallback = entry.isNoMedia
+                ? 'Execução ao vivo (violão / voz)'
+                : (entry.files[0] ? prettifyUnderscores(entry.files[0].name) : '');
 
             const mainDiv = document.createElement('div');
             mainDiv.className = 'song-item-main';
             mainDiv.innerHTML = `
                 <div class="song-item-top">
-                    <span class="song-item-title">${numLabel}. ${song.title}</span>
+                    <span class="song-item-title">${numLabel}. ${entry.title}</span>
                     ${pillHtml}
                 </div>
                 <div class="song-item-meta">
-                    <span>${song.subtitle ? '🎤 ' + song.subtitle : prettifyUnderscores(song.files[0].name)}</span>
+                    <span>${entry.subtitle ? '🎤 ' + entry.subtitle : metaFallback}</span>
                 </div>
+                ${entry.note ? `<div class="song-item-note">📝 ${entry.note}</div>` : ''}
             `;
             mainDiv.onclick = () => selectSong(idx);
 
@@ -1098,7 +1554,7 @@
             btnDown.className = 'btn-mv';
             btnDown.textContent = '▼';
             btnDown.title = 'Descer na ordem';
-            btnDown.disabled = idx === songs.length - 1;
+            btnDown.disabled = idx === entries.length - 1;
             btnDown.onclick = (ev) => { ev.stopPropagation(); moveSong(idx, 1); };
 
             reorderDiv.appendChild(btnUp);
@@ -1113,31 +1569,38 @@
     }
 
     function updatePrevNextButtons() {
-        const songs = getActiveSongs();
-        btnPrevSong.disabled = currentSongIndex <= 0;
-        btnNextSong.disabled = currentSongIndex < 0 || currentSongIndex >= songs.length - 1;
+        btnPrevSong.disabled = findNextSongIndex(currentSongIndex, -1) < 0;
+        btnNextSong.disabled = findNextSongIndex(currentSongIndex, 1) < 0;
     }
 
     btnPrevSong.addEventListener('click', () => {
-        if (currentSongIndex > 0) selectSong(currentSongIndex - 1);
+        const prevIdx = findNextSongIndex(currentSongIndex, -1);
+        if (prevIdx >= 0) selectSong(prevIdx);
     });
     btnNextSong.addEventListener('click', () => {
-        const songs = getActiveSongs();
-        if (currentSongIndex < songs.length - 1) selectSong(currentSongIndex + 1);
+        const nextIdx = findNextSongIndex(currentSongIndex, 1);
+        if (nextIdx >= 0) selectSong(nextIdx);
     });
 
     function setActiveEngineUI(mode) {
         activeEngineMode = mode;
-        if (mode === 'stems') {
-            optionsApres.style.display = 'none';
-            controlsApres.style.display = 'none';
+        optionsApres.style.display = 'none';
+        controlsApres.style.display = 'none';
+        optionsStems.style.display = 'none';
+        controlsStems.style.display = 'none';
+        controlsNoMedia.style.display = 'none';
+
+        if (mode === 'nomedia') {
+            controlsNoMedia.style.display = 'block';
+            activeModeBadge.textContent = '🎸 Sem Mídia';
+            activeModeBadge.className = 'mode-pill pill-nomedia';
+            statusDisplay.textContent = 'Ao Vivo';
+        } else if (mode === 'stems') {
             optionsStems.style.display = 'flex';
             controlsStems.style.display = 'flex';
             activeModeBadge.textContent = 'MultiTrack Studio';
             activeModeBadge.className = 'mode-pill pill-stems';
         } else {
-            optionsStems.style.display = 'none';
-            controlsStems.style.display = 'none';
             optionsApres.style.display = 'flex';
             controlsApres.style.display = 'grid';
             activeModeBadge.textContent = 'Apresentação & Fim';
@@ -1146,18 +1609,18 @@
     }
 
     btnSwitchToStems.addEventListener('click', () => {
-        const songs = getActiveSongs();
-        if (currentSongIndex >= 0 && songs[currentSongIndex]) {
-            songs[currentSongIndex].detectedMode = 'stems';
-            songs[currentSongIndex].decodedCache = null;
+        const entries = getActiveEntries();
+        if (currentSongIndex >= 0 && entries[currentSongIndex] && !entries[currentSongIndex].isNoMedia) {
+            entries[currentSongIndex].detectedMode = 'stems';
+            entries[currentSongIndex].decodedCache = null;
             selectSong(currentSongIndex);
         }
     });
     btnSwitchToApres.addEventListener('click', () => {
-        const songs = getActiveSongs();
-        if (currentSongIndex >= 0 && songs[currentSongIndex]) {
-            songs[currentSongIndex].detectedMode = 'apres';
-            songs[currentSongIndex].decodedCache = null;
+        const entries = getActiveEntries();
+        if (currentSongIndex >= 0 && entries[currentSongIndex] && !entries[currentSongIndex].isNoMedia) {
+            entries[currentSongIndex].detectedMode = 'apres';
+            entries[currentSongIndex].decodedCache = null;
             selectSong(currentSongIndex);
         }
     });
@@ -1169,18 +1632,31 @@
     }
 
     async function selectSong(idx) {
-        const songs = getActiveSongs();
-        if (!songs[idx]) return;
+        const entries = getActiveEntries();
+        const song = entries[idx];
+        if (!song || song.entryType === 'separator') return;
 
         const myToken = ++loadToken;
         pararTudoGlobal();
         currentSongIndex = idx;
-        const song = songs[idx];
         renderSetlistForActiveDay();
 
-        const numLabel = String(idx + 1).padStart(2, '0');
+        const numLabel = song.displayNumber || String(idx + 1).padStart(2, '0');
         songTitleEl.textContent = `${numLabel}. ${song.title}`;
         songInterpreterEl.textContent = `${activeDayKey}${song.subtitle ? ' • 🎤 ' + song.subtitle : ''}`;
+
+        if (song.note) {
+            songNoteBanner.textContent = `📝 ${song.note}`;
+            songNoteBanner.style.display = 'inline-block';
+        } else {
+            songNoteBanner.style.display = 'none';
+        }
+
+        if (song.isNoMedia || song.detectedMode === 'nomedia') {
+            setActiveEngineUI('nomedia');
+            toastMessage.textContent = '🎸 Item sem mídia: avance para a próxima quando concluir.';
+            return;
+        }
 
         const mode = song.detectedMode || 'apres';
         setActiveEngineUI(mode);
@@ -1207,15 +1683,37 @@
         if (song.decodedCache && song.decodedCache.mode === 'apres') {
             ({ bufferPart1: p1, bufferLoop: lp, bufferClimax: clx } = song.decodedCache);
         } else {
+            const rm = song.roleMap || {};
+            const usedFiles = new Set();
+
+            if (rm.parte1) {
+                p1 = await decodeFileToBuffer(rm.parte1);
+                if (myToken !== loadToken) return;
+                usedFiles.add(rm.parte1);
+            }
+            if (rm.loop) {
+                lp = await decodeFileToBuffer(rm.loop);
+                if (myToken !== loadToken) return;
+                usedFiles.add(rm.loop);
+            }
+            if (rm.ending) {
+                clx = await decodeFileToBuffer(rm.ending);
+                if (myToken !== loadToken) return;
+                usedFiles.add(rm.ending);
+            }
+
             const unclassified = [];
             for (const file of song.files) {
+                if (usedFiles.has(file)) continue;
                 const nameLower = file.name.toLowerCase();
                 const buf = await decodeFileToBuffer(file);
                 if (myToken !== loadToken) return;
-                if (nameLower.includes('-loop') || nameLower.includes('_loop')) {
+                if (!lp && (nameLower.includes('-loop') || nameLower.includes('_loop'))) {
                     lp = buf;
-                } else if (nameLower.includes('-fim') || nameLower.includes('_fim') || nameLower.includes('-stop') || nameLower.includes('-climax')) {
+                } else if (!clx && (nameLower.includes('-fim') || nameLower.includes('_fim') || nameLower.includes('-stop') || nameLower.includes('-climax') || nameLower.includes('-ending'))) {
                     clx = buf;
+                } else if (!p1 && (nameLower.includes('-parte1') || nameLower.includes('_parte1') || nameLower.includes('-part1'))) {
+                    p1 = buf;
                 } else {
                     unclassified.push(buf);
                 }
@@ -1238,11 +1736,11 @@
         btnPauseApres.disabled = true;
 
         const partes = [
-            bufferPart1 ? 'Principal' : null,
+            bufferPart1 ? 'Parte 1' : null,
             bufferLoop ? 'Loop' : null,
             bufferClimax ? 'Clímax/Fim' : null
         ].filter(Boolean).join(' + ');
-        toastMessage.textContent = `✅ Pronta (${partes})`;
+        toastMessage.textContent = partes ? `✅ Pronta (${partes})` : '⚠️ Nenhum áudio encontrado para esta faixa.';
     }
 
     async function loadSongAsStems(song, myToken) {
@@ -1261,21 +1759,22 @@
         if (song.decodedCache && song.decodedCache.mode === 'stems') {
             decodedItems = song.decodedCache.items;
         } else {
+            const rm = song.roleMap || {};
             for (let i = 0; i < song.files.length; i++) {
                 const file = song.files[i];
                 const urlLower = file.name.toLowerCase();
                 let detectedType = '';
                 let trackName = prettifyUnderscores(file.name.replace(/\.[^/.]+$/, ""));
 
-                if (urlLower.includes('-loop') || urlLower.includes('_loop') || urlLower.includes('-trk1')) {
+                if (file === rm.loop || urlLower.includes('-loop') || urlLower.includes('_loop') || urlLower.includes('-trk1')) {
                     detectedType = 'loop'; trackName = 'Loop Principal';
-                } else if (urlLower.includes('-fill1') || urlLower.includes('_fill1') || urlLower.includes('-trk2')) {
+                } else if ((rm.fills && file === rm.fills[0]) || urlLower.includes('-fill1') || urlLower.includes('_fill1') || urlLower.includes('-trk2')) {
                     detectedType = 'fill1'; trackName = 'Fill 1';
-                } else if (urlLower.includes('-fill2') || urlLower.includes('_fill2')) {
+                } else if ((rm.fills && file === rm.fills[1]) || urlLower.includes('-fill2') || urlLower.includes('_fill2')) {
                     detectedType = 'fill2'; trackName = 'Fill 2';
-                } else if (urlLower.includes('-fill3') || urlLower.includes('_fill3') || urlLower.includes('-trk3')) {
+                } else if ((rm.fills && file === rm.fills[2]) || urlLower.includes('-fill3') || urlLower.includes('_fill3') || urlLower.includes('-trk3')) {
                     detectedType = 'fill3'; trackName = 'Fill 3';
-                } else if (urlLower.includes('-fim') || urlLower.includes('_fim') || urlLower.includes('-stop')) {
+                } else if (file === rm.ending || urlLower.includes('-fim') || urlLower.includes('_fim') || urlLower.includes('-stop') || urlLower.includes('-ending')) {
                     detectedType = 'ending'; trackName = 'Fim (Stop)';
                 } else {
                     detectedType = i === 0 ? 'loop' : i === 1 ? 'fill1' : i === 2 ? 'fill2' : i === 3 ? 'fill3' : 'ending';
@@ -1398,6 +1897,7 @@
     }
 
     function iniciarApresentacao() {
+        if (activeEngineMode === 'nomedia') return;
         if (apresState !== 'IDLE' && apresState !== 'PAUSED') pararTudoGlobal();
         solicitarWakeLock();
         const ctx = getAudioContext();
@@ -1425,6 +1925,7 @@
     }
 
     function alternarPauseApres() {
+        if (activeEngineMode === 'nomedia') return;
         if (apresState === 'IDLE') { iniciarApresentacao(); return; }
         const ctx = getAudioContext();
         if (apresState === 'PAUSED') {
@@ -1719,7 +2220,7 @@
             if (activeEngineMode === 'apres') {
                 if (apresState === 'PAUSED' || apresState === 'IDLE') return;
                 updateUiTime(getApresElapsed(), apresActiveDuration);
-            } else {
+            } else if (activeEngineMode === 'stems') {
                 if (!stemsIsPlaying || stemsMasterDuration === 0) return;
                 const ctx = getAudioContext();
                 const totalElapsed = ctx.currentTime - stemsStartTime;
@@ -1772,10 +2273,11 @@
 
         progressBarFill.style.width = '0%';
         timerDisplay.textContent = '00:00.0';
-        statusDisplay.textContent = activeEngineMode === 'stems' ? 'Loop: 1' : 'Pronto';
+        statusDisplay.textContent = activeEngineMode === 'nomedia' ? 'Ao Vivo' : (activeEngineMode === 'stems' ? 'Loop: 1' : 'Pronto');
     }
 
     function buscarNaBarra(clientX) {
+        if (activeEngineMode === 'nomedia') return;
         const rect = progressBarBg.getBoundingClientRect();
         if (rect.width <= 0) return;
         const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
@@ -1835,16 +2337,26 @@
     function triggerUnifiedAction(action) {
         switch (action) {
             case 'play':
-                if (activeEngineMode === 'apres') { if (!btnPlayApres.disabled) iniciarApresentacao(); }
-                else { if (!btnPlayStems.disabled) btnPlayStems.click(); }
+                if (activeEngineMode === 'nomedia') {
+                    if (!btnNextSong.disabled) btnNextSong.click();
+                } else if (activeEngineMode === 'apres') {
+                    if (!btnPlayApres.disabled) iniciarApresentacao();
+                } else {
+                    if (!btnPlayStems.disabled) btnPlayStems.click();
+                }
                 break;
             case 'pausePlay':
-                if (activeEngineMode === 'apres') alternarPauseApres();
-                else { if (!btnPlayStems.disabled) btnPlayStems.click(); }
+                if (activeEngineMode === 'nomedia') {
+                    if (!btnNextSong.disabled) btnNextSong.click();
+                } else if (activeEngineMode === 'apres') {
+                    alternarPauseApres();
+                } else {
+                    if (!btnPlayStems.disabled) btnPlayStems.click();
+                }
                 break;
             case 'climaxOrFill1':
                 if (activeEngineMode === 'apres') dispararClimax();
-                else { if (!btnFill1.disabled) btnFill1.click(); }
+                else if (activeEngineMode === 'stems' && !btnFill1.disabled) btnFill1.click();
                 break;
             case 'fill2':
                 if (activeEngineMode === 'stems' && !btnFill2.disabled) btnFill2.click();
@@ -1854,7 +2366,7 @@
                 break;
             case 'stop':
                 if (activeEngineMode === 'apres') pararTudoGlobal();
-                else { if (!btnStopStems.disabled) btnStopStems.click(); }
+                else if (activeEngineMode === 'stems' && !btnStopStems.disabled) btnStopStems.click();
                 break;
             case 'nextSong':
                 if (!btnNextSong.disabled) btnNextSong.click();
