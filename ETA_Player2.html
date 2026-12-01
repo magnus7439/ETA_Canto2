@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Canto ETA ~ Roberto [🎤🎸🥁]</title>
+    <title>Canto ETA - Roberto [🎤🎸🥁]</title>
     <link rel="icon" href="data:,">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -973,7 +973,7 @@
                 const falhas = [];
                 let ordemContador = 0;
 
-                // 1. Tenta incluir o player offline hospedado no mesmo repositório GitHub
+                // 1. Inclui o player offline hospedado no mesmo repositório GitHub
                 const candidatosOffline = [
                     'ETA_Show_Unificado_Offline.html',
                     'ETA_Show_Unificado_Offline-v3.html'
@@ -991,15 +991,26 @@
                     } catch (e) {}
                 }
 
-                // 2. Percorre os itens na ordem exata exibida na tela (incluindo músicas sem áudio / violão)
+                // 2. Percorre os itens na ordem exata exibida na tela, respeitando a coluna TIPO
                 for (const li of lis) {
                     const id = li.dataset.id;
                     const item = dadosGlobaisPlanilha[id];
                     if (!item || !item.musica) continue;
 
-                    if (item.tipo === 'separador') {
+                    const tipoNorm = (item.tipo || '')
+                        .toLowerCase()
+                        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                        .trim();
+
+                    // Ignora completamente itens de estudo no pacote do show offline
+                    if (tipoNorm === 'estudo') {
+                        continue;
+                    }
+
+                    // Separadores visuais não consomem número de faixa
+                    if (tipoNorm === 'separador') {
                         setlistItens.push({
-                            tipo: 'separador',
+                            modo: 'separador',
                             titulo: item.musica
                         });
                         continue;
@@ -1017,37 +1028,73 @@
                         (item.media.length === 11 && !item.media.includes('http'))
                     );
 
-                    // Coleta todos os áudios associados ao item (principal + stems/loops/fins)
+                    const ehSemMediaExplicito = (
+                        tipoNorm === 'sem media' ||
+                        tipoNorm === 'sem_media' ||
+                        tipoNorm === 'sem-media' ||
+                        tipoNorm === 'violao' ||
+                        tipoNorm === 'ao vivo'
+                    );
+
+                    // Coleta os áudios conforme a classe/tipo do item
                     const fontesAudio = [];
-                    if (temMediaPrincipal && !ehYouTube) {
-                        fontesAudio.push({
-                            role: item.tipo === 'encerramento' ? 'parte1' : 'principal',
-                            label: 'Principal',
-                            url: normalizarUrlMidia(item.media)
-                        });
-                    }
-                    if (Array.isArray(item.stems)) {
-                        item.stems.forEach(st => {
-                            if (st && st.url && st.url.length > 5) {
+
+                    if (!ehSemMediaExplicito) {
+                        if (tipoNorm === 'encerramento') {
+                            // Encerramento: agrupa Parte 1 (Col D/media), Loop (Col G) e Clímax Final (Col K) em 1 única entrada
+                            if (temMediaPrincipal && !ehYouTube) {
                                 fontesAudio.push({
-                                    role: st.type || 'stem',
-                                    label: st.name || 'Stem',
-                                    url: normalizarUrlMidia(st.url)
+                                    role: 'parte1',
+                                    label: 'Parte 1',
+                                    url: normalizarUrlMidia(item.media)
                                 });
                             }
-                        });
+                            if (item.colG && item.colG.length > 5) {
+                                fontesAudio.push({
+                                    role: 'loop',
+                                    label: 'Loop Instrumental',
+                                    url: normalizarUrlMidia(item.colG)
+                                });
+                            }
+                            if (item.colK && item.colK.length > 5) {
+                                fontesAudio.push({
+                                    role: 'ending',
+                                    label: 'Clímax Final',
+                                    url: normalizarUrlMidia(item.colK)
+                                });
+                            }
+                        } else {
+                            if (temMediaPrincipal && !ehYouTube) {
+                                fontesAudio.push({
+                                    role: 'principal',
+                                    label: 'Principal',
+                                    url: normalizarUrlMidia(item.media)
+                                });
+                            }
+                            if (Array.isArray(item.stems)) {
+                                item.stems.forEach(st => {
+                                    if (st && st.url && st.url.length > 5) {
+                                        fontesAudio.push({
+                                            role: st.type || 'stem',
+                                            label: st.name || 'Stem',
+                                            url: normalizarUrlMidia(st.url)
+                                        });
+                                    }
+                                });
+                            }
+                        }
                     }
 
-                    // Se não tem áudio (ex: música tocada no violão ou link YouTube), registra na ordem mesmo assim
-                    if (fontesAudio.length === 0) {
+                    // Se for 'sem media' ou não possuir áudio associado, entra na ordem sem mídia
+                    if (ehSemMediaExplicito || fontesAudio.length === 0) {
                         setlistItens.push({
                             ordem: ordemContador,
                             id: item.id,
                             dia: dia,
                             cantor: item.cantor,
                             musica: item.musica,
-                            subtipo: item.tipo || 'violao',
-                            tipo: ehYouTube ? 'youtube' : 'violao',
+                            tipoPlanilha: item.tipo || 'sem media',
+                            modo: ehYouTube ? 'youtube' : 'sem_media',
                             notas: notasAtuais,
                             done: doneAtual,
                             arquivos: []
@@ -1061,7 +1108,9 @@
                     for (let idx = 0; idx < fontesAudio.length; idx++) {
                         const fonte = fontesAudio[idx];
                         const ext = extrairExtensaoUrl(fonte.url);
-                        const sufixoRole = fontesAudio.length > 1 ? `_${sanitizarNomeArquivo(fonte.role)}` : '';
+                        const sufixoRole = (tipoNorm === 'encerramento' || tipoNorm === 'loop' || tipoNorm === 'stems' || fontesAudio.length > 1)
+                            ? `_${sanitizarNomeArquivo(fonte.role)}`
+                            : '';
                         const nomeArquivoLocal = `${baseNome}${sufixoRole}${ext}`;
 
                         if (btn) btn.innerText = `⏳ [${ordemContador}] Baixando...`;
@@ -1079,7 +1128,7 @@
                             });
                         } catch (err) {
                             console.warn(`Falha ao baixar ${item.musica} (${fonte.url}):`, err);
-                            falhas.push(`${prefixo}. ${item.musica} (${item.cantor}) -> ${fonte.url}`);
+                            falhas.push(`${prefixo}. ${item.musica} (${item.cantor}) [${fonte.label}] -> ${fonte.url}`);
                             arquivosBaixados.push({
                                 role: fonte.role,
                                 label: fonte.label,
@@ -1092,22 +1141,32 @@
                     }
 
                     const algumBaixado = arquivosBaixados.some(a => a.arquivo !== null);
+                    let modoItem = 'audio';
+                    if (!algumBaixado) {
+                        modoItem = 'sem_media';
+                    } else if (tipoNorm === 'encerramento') {
+                        modoItem = 'encerramento';
+                    } else if (tipoNorm === 'loop' || tipoNorm === 'stems' || arquivosBaixados.length > 1) {
+                        modoItem = 'stems';
+                    }
+
                     setlistItens.push({
                         ordem: ordemContador,
                         id: item.id,
                         dia: dia,
                         cantor: item.cantor,
                         musica: item.musica,
-                        subtipo: item.tipo || 'normal',
-                        tipo: algumBaixado ? 'audio' : 'violao',
+                        tipoPlanilha: item.tipo || '',
+                        modo: modoItem,
                         notas: notasAtuais,
                         done: doneAtual,
                         arquivos: arquivosBaixados
                     });
                 }
 
-                // 3. Salva o índice oficial do setlist na raiz e dentro de audios/
+                // 3. Salva o setlist.json na raiz do ZIP e dentro de audios/
                 const payloadSetlist = {
+                    versao: 2,
                     geradoEm: new Date().toISOString(),
                     dia: dia,
                     gid: GID_ATUAL,
@@ -1137,7 +1196,7 @@
                 a.remove();
                 setTimeout(() => URL.revokeObjectURL(urlDownload), 5000);
 
-                let resumo = `Pacote ETA_Offline_${dia}.zip gerado com ${ordemContador} itens na ordem da lista!`;
+                let resumo = `Pacote ETA_Offline_${dia}.zip gerado com ${ordemContador} itens na ordem oficial (itens de estudo ignorados)!`;
                 if (!offlineHtmlIncluido) {
                     resumo += `\n\nAviso: o arquivo ETA_Show_Unificado_Offline.html não foi encontrado na raiz do GitHub, então o ZIP foi gerado apenas com setlist.json e a pasta audios/.`;
                 }
