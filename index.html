@@ -7,6 +7,8 @@
     <link rel="icon" href="data:,">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
     <style>
         body {
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -234,6 +236,7 @@
         </div>
 
         <div class="selector-buttons-row">
+            <button class="btn-cache-action" style="background: rgba(20, 140, 90, 0.75); color: #fff;" onclick="baixarPacoteOfflineDoDia()" id="btn-pacote-offline">📦 Pacote Offline (ZIP)</button>
             <button class="btn-cache-action btn-gerenciar-toggle" onclick="alternarModoGerenciamento()" id="btn-modo-gerenciar">⚙️ Modo Apagar Itens</button>
         </div>
     </div>
@@ -925,6 +928,291 @@
                     }
                 }
             }, 200);
+        }
+
+
+        function sanitizarNomeArquivo(str) {
+            return (str || 'faixa')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-zA-Z0-9._-]+/g, '_')
+                .replace(/^_+|_+$/g, '') || 'faixa';
+        }
+
+        function extrairExtensaoUrl(url) {
+            if (!url) return '.mp3';
+            const clean = url.split('?')[0].split('#')[0];
+            const match = clean.match(/\.([a-zA-Z0-9]{2,5})$/);
+            return match ? '.' + match[1].toLowerCase() : '.mp3';
+        }
+
+        async function baixarPacoteOfflineDoDia() {
+            const btn = document.getElementById('btn-pacote-offline');
+            const dia = getNomeDiaAtual();
+            const lis = Array.from(document.querySelectorAll('#playlist-sortable li'));
+
+            if (lis.length === 0) {
+                alert("Nenhuma faixa carregada na lista atual.");
+                return;
+            }
+
+            if (typeof JSZip === 'undefined') {
+                alert("Biblioteca JSZip não carregada. Verifique sua conexão com a internet.");
+                return;
+            }
+
+            const textoOriginal = btn ? btn.innerText : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = '⏳ Gerando ZIP...';
+            }
+
+            try {
+                const zip = new JSZip();
+                const pastaAudios = zip.folder("audios");
+                const setlistItens = [];
+                const falhas = [];
+                let ordemContador = 0;
+
+                // 1. Inclui o player offline hospedado no mesmo repositório GitHub
+                const candidatosOffline = [
+                    'ETA_Show_Unificado_Offline.html',
+                    'ETA_Show_Unificado_Offline-v3.html'
+                ];
+                let offlineHtmlIncluido = false;
+                for (const nomeHtml of candidatosOffline) {
+                    try {
+                        const respHtml = await fetch(`${nomeHtml}?t=${Date.now()}`);
+                        if (respHtml.ok) {
+                            const conteudoHtml = await respHtml.text();
+                            zip.file('ETA_Show_Unificado_Offline.html', conteudoHtml);
+                            offlineHtmlIncluido = true;
+                            break;
+                        }
+                    } catch (e) {}
+                }
+
+                // 2. Percorre os itens na ordem exata exibida na tela, respeitando a coluna TIPO
+                for (const li of lis) {
+                    const id = li.dataset.id;
+                    const item = dadosGlobaisPlanilha[id];
+                    if (!item || !item.musica) continue;
+
+                    const tipoNorm = (item.tipo || '')
+                        .toLowerCase()
+                        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                        .trim();
+
+                    // Ignora completamente itens de estudo no pacote do show offline
+                    if (tipoNorm === 'estudo') {
+                        continue;
+                    }
+
+                    // Separadores visuais não consomem número de faixa
+                    if (tipoNorm === 'separador') {
+                        setlistItens.push({
+                            modo: 'separador',
+                            titulo: item.musica
+                        });
+                        continue;
+                    }
+
+                    ordemContador++;
+                    const prefixo = String(ordemContador).padStart(2, '0');
+                    const notasAtuais = li.querySelector('.notes-field')?.innerText.trim() || item.notes || '';
+                    const doneAtual = li.querySelector('.chk-done')?.checked || false;
+
+                    const temMediaPrincipal = item.media && item.media.length > 5;
+                    const ehYouTube = temMediaPrincipal && (
+                        item.media.includes('youtube.com') ||
+                        item.media.includes('youtu.be') ||
+                        (item.media.length === 11 && !item.media.includes('http'))
+                    );
+
+                    const ehSemMediaExplicito = (
+                        tipoNorm === 'sem media' ||
+                        tipoNorm === 'sem_media' ||
+                        tipoNorm === 'sem-media' ||
+                        tipoNorm === 'violao' ||
+                        tipoNorm === 'ao vivo'
+                    );
+
+                    // Coleta os áudios conforme a classe/tipo do item
+                    const fontesAudio = [];
+
+                    if (!ehSemMediaExplicito) {
+                        if (tipoNorm === 'encerramento') {
+                            // Encerramento: agrupa Parte 1 (Col D/media), Loop (Col G) e Clímax Final (Col K) em 1 única entrada
+                            if (temMediaPrincipal && !ehYouTube) {
+                                fontesAudio.push({
+                                    role: 'parte1',
+                                    label: 'Parte 1',
+                                    url: normalizarUrlMidia(item.media)
+                                });
+                            }
+                            if (item.colG && item.colG.length > 5) {
+                                fontesAudio.push({
+                                    role: 'loop',
+                                    label: 'Loop Instrumental',
+                                    url: normalizarUrlMidia(item.colG)
+                                });
+                            }
+                            if (item.colK && item.colK.length > 5) {
+                                fontesAudio.push({
+                                    role: 'ending',
+                                    label: 'Clímax Final',
+                                    url: normalizarUrlMidia(item.colK)
+                                });
+                            }
+                        } else {
+                            if (temMediaPrincipal && !ehYouTube) {
+                                fontesAudio.push({
+                                    role: 'principal',
+                                    label: 'Principal',
+                                    url: normalizarUrlMidia(item.media)
+                                });
+                            }
+                            if (Array.isArray(item.stems)) {
+                                item.stems.forEach(st => {
+                                    if (st && st.url && st.url.length > 5) {
+                                        fontesAudio.push({
+                                            role: st.type || 'stem',
+                                            label: st.name || 'Stem',
+                                            url: normalizarUrlMidia(st.url)
+                                        });
+                                    }
+                                });
+                            }
+                        }
+                    }
+
+                    // Se for 'sem media' ou não possuir áudio associado, entra na ordem sem mídia
+                    if (ehSemMediaExplicito || fontesAudio.length === 0) {
+                        setlistItens.push({
+                            ordem: ordemContador,
+                            id: item.id,
+                            dia: dia,
+                            cantor: item.cantor,
+                            musica: item.musica,
+                            tipoPlanilha: item.tipo || 'sem media',
+                            modo: ehYouTube ? 'youtube' : 'sem_media',
+                            notas: notasAtuais,
+                            done: doneAtual,
+                            arquivos: []
+                        });
+                        continue;
+                    }
+
+                    const arquivosBaixados = [];
+                    const baseNome = `${prefixo} - ${sanitizarNomeArquivo(item.cantor)} - ${sanitizarNomeArquivo(item.musica)}`;
+
+                    for (let idx = 0; idx < fontesAudio.length; idx++) {
+                        const fonte = fontesAudio[idx];
+                        const ext = extrairExtensaoUrl(fonte.url);
+                        const sufixoRole = (tipoNorm === 'encerramento' || tipoNorm === 'loop' || tipoNorm === 'stems' || fontesAudio.length > 1)
+                            ? `_${sanitizarNomeArquivo(fonte.role)}`
+                            : '';
+                        const nomeArquivoLocal = `${baseNome}${sufixoRole}${ext}`;
+
+                        if (btn) btn.innerText = `⏳ [${ordemContador}] Baixando...`;
+
+                        try {
+                            const resp = await fetch(fonte.url);
+                            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                            const blob = await resp.blob();
+                            pastaAudios.file(nomeArquivoLocal, blob);
+                            arquivosBaixados.push({
+                                role: fonte.role,
+                                label: fonte.label,
+                                arquivo: `audios/${nomeArquivoLocal}`,
+                                nomeArquivo: nomeArquivoLocal
+                            });
+                        } catch (err) {
+                            console.warn(`Falha ao baixar ${item.musica} (${fonte.url}):`, err);
+                            falhas.push(`${prefixo}. ${item.musica} (${item.cantor}) [${fonte.label}] -> ${fonte.url}`);
+                            arquivosBaixados.push({
+                                role: fonte.role,
+                                label: fonte.label,
+                                arquivo: null,
+                                nomeArquivo: nomeArquivoLocal,
+                                erroDownload: true,
+                                urlOriginal: fonte.url
+                            });
+                        }
+                    }
+
+                    const algumBaixado = arquivosBaixados.some(a => a.arquivo !== null);
+                    let modoItem = 'audio';
+                    if (!algumBaixado) {
+                        modoItem = 'sem_media';
+                    } else if (tipoNorm === 'encerramento') {
+                        modoItem = 'encerramento';
+                    } else if (tipoNorm === 'loop' || tipoNorm === 'stems' || arquivosBaixados.length > 1) {
+                        modoItem = 'stems';
+                    }
+
+                    setlistItens.push({
+                        ordem: ordemContador,
+                        id: item.id,
+                        dia: dia,
+                        cantor: item.cantor,
+                        musica: item.musica,
+                        tipoPlanilha: item.tipo || '',
+                        modo: modoItem,
+                        notas: notasAtuais,
+                        done: doneAtual,
+                        arquivos: arquivosBaixados
+                    });
+                }
+
+                // 3. Salva o setlist.json na raiz do ZIP e dentro de audios/
+                const payloadSetlist = {
+                    versao: 2,
+                    geradoEm: new Date().toISOString(),
+                    dia: dia,
+                    gid: GID_ATUAL,
+                    totalItens: ordemContador,
+                    itens: setlistItens
+                };
+                const jsonString = JSON.stringify(payloadSetlist, null, 2);
+                zip.file('setlist.json', jsonString);
+                pastaAudios.file('setlist.json', jsonString);
+
+                if (falhas.length > 0) {
+                    zip.file('LEIA-ME_FALHAS_DOWNLOAD.txt',
+                        `Alguns links externos bloquearam download direto pelo navegador (CORS) ou falharam:\n\n` +
+                        falhas.join('\n') +
+                        `\n\nEssas faixas foram mantidas na ordem no setlist.json. Se precisar delas offline, baixe manualmente e coloque na pasta audios/ com o nome esperado.`
+                    );
+                }
+
+                if (btn) btn.innerText = '⏳ Compactando ZIP...';
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                const urlDownload = URL.createObjectURL(zipBlob);
+                const a = document.createElement('a');
+                a.href = urlDownload;
+                a.download = `ETA_Offline_${dia}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(urlDownload), 5000);
+
+                let resumo = `Pacote ETA_Offline_${dia}.zip gerado com ${ordemContador} itens na ordem oficial (itens de estudo ignorados)!`;
+                if (!offlineHtmlIncluido) {
+                    resumo += `\n\nAviso: o arquivo ETA_Show_Unificado_Offline.html não foi encontrado na raiz do GitHub, então o ZIP foi gerado apenas com setlist.json e a pasta audios/.`;
+                }
+                if (falhas.length > 0) {
+                    resumo += `\n\n⚠️ ${falhas.length} link(s) externo(s) não puderam ser baixados automaticamente (veja LEIA-ME_FALHAS_DOWNLOAD.txt dentro do ZIP).`;
+                }
+                alert(resumo);
+            } catch (erro) {
+                console.error("Erro ao gerar pacote offline:", erro);
+                alert("Erro ao gerar o pacote offline: " + erro.message);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = textoOriginal;
+                }
+            }
         }
 
         window.addEventListener('DOMContentLoaded', carregar);
