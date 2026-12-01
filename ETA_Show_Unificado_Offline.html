@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Canto ETA [🎤🎸🥁] Show Unificado por Dia (OFFLINE)</title>
+    <title>Canto ETA [🎤🎸🥁] Show Unificado por Dia (OFFLINE v4)</title>
     <style>
         :root {
             --bg-color: #121212;
@@ -663,6 +663,7 @@
     let activeDayKey = null;
     let currentSongIndex = -1;
     let activeEngineMode = 'apres';
+    let loadToken = 0;
 
     const rootFolderInput = document.getElementById('rootFolderInput');
     const daysBar = document.getElementById('daysBar');
@@ -882,6 +883,15 @@
                 }
             }
 
+            if (!detectedDay && segments.length === 2) {
+                const rootDayKey = detectDayFromFolderName(segments[0]);
+                if (rootDayKey) {
+                    detectedDay = rootDayKey;
+                    dayLabel = rootDayKey;
+                    daySortIdx = WEEKDAYS_ORDER.findIndex(w => w.key === rootDayKey);
+                }
+            }
+
             if (!detectedDay) {
                 if (segments.length >= 3) {
                     const subName = normalizeKey(segments[1]) || segments[1].toUpperCase();
@@ -965,6 +975,7 @@
     });
 
     btnClearSetlist.addEventListener('click', () => {
+        loadToken++;
         pararTudoGlobal();
         dayGroups = new Map();
         activeDayKey = null;
@@ -1008,6 +1019,7 @@
 
     function selectDay(dayKey) {
         if (!dayGroups.has(dayKey)) return;
+        loadToken++;
         pararTudoGlobal();
         activeDayKey = dayKey;
         currentSongIndex = -1;
@@ -1160,6 +1172,7 @@
         const songs = getActiveSongs();
         if (!songs[idx]) return;
 
+        const myToken = ++loadToken;
         pararTudoGlobal();
         currentSongIndex = idx;
         const song = songs[idx];
@@ -1177,43 +1190,48 @@
 
         try {
             if (mode === 'apres') {
-                await loadSongAsApres(song);
+                await loadSongAsApres(song, myToken);
             } else {
-                await loadSongAsStems(song);
+                await loadSongAsStems(song, myToken);
             }
         } catch (err) {
+            if (myToken !== loadToken) return;
             console.error(err);
             toastMessage.textContent = 'Erro ao decodificar arquivo de áudio.';
         }
     }
 
-    async function loadSongAsApres(song) {
-        bufferPart1 = null;
-        bufferLoop = null;
-        bufferClimax = null;
+    async function loadSongAsApres(song, myToken) {
+        let p1 = null, lp = null, clx = null;
 
         if (song.decodedCache && song.decodedCache.mode === 'apres') {
-            ({ bufferPart1, bufferLoop, bufferClimax } = song.decodedCache);
+            ({ bufferPart1: p1, bufferLoop: lp, bufferClimax: clx } = song.decodedCache);
         } else {
             const unclassified = [];
             for (const file of song.files) {
                 const nameLower = file.name.toLowerCase();
                 const buf = await decodeFileToBuffer(file);
+                if (myToken !== loadToken) return;
                 if (nameLower.includes('-loop') || nameLower.includes('_loop')) {
-                    bufferLoop = buf;
+                    lp = buf;
                 } else if (nameLower.includes('-fim') || nameLower.includes('_fim') || nameLower.includes('-stop') || nameLower.includes('-climax')) {
-                    bufferClimax = buf;
+                    clx = buf;
                 } else {
                     unclassified.push(buf);
                 }
             }
             for (const buf of unclassified) {
-                if (!bufferPart1) bufferPart1 = buf;
-                else if (!bufferLoop) bufferLoop = buf;
-                else if (!bufferClimax) bufferClimax = buf;
+                if (!p1) p1 = buf;
+                else if (!lp) lp = buf;
+                else if (!clx) clx = buf;
             }
-            song.decodedCache = { mode: 'apres', bufferPart1, bufferLoop, bufferClimax };
+            song.decodedCache = { mode: 'apres', bufferPart1: p1, bufferLoop: lp, bufferClimax: clx };
         }
+
+        if (myToken !== loadToken) return;
+        bufferPart1 = p1;
+        bufferLoop = lp;
+        bufferClimax = clx;
 
         btnPlayApres.disabled = !(bufferPart1 || bufferLoop);
         btnStopApres.disabled = !(bufferPart1 || bufferLoop);
@@ -1227,7 +1245,7 @@
         toastMessage.textContent = `✅ Pronta (${partes})`;
     }
 
-    async function loadSongAsStems(song) {
+    async function loadSongAsStems(song, myToken) {
         const ctx = getAudioContext();
         stemsContainer.innerHTML = '';
         stemsData = [];
@@ -1264,10 +1282,13 @@
                 }
 
                 const buffer = await decodeFileToBuffer(file);
+                if (myToken !== loadToken) return;
                 decodedItems.push({ detectedType, trackName, buffer });
             }
             song.decodedCache = { mode: 'stems', items: decodedItems };
         }
+
+        if (myToken !== loadToken) return;
 
         for (const item of decodedItems) {
             const gainNode = ctx.createGain();
@@ -1275,7 +1296,8 @@
             gainNode.connect(ctx.destination);
 
             if (item.detectedType === 'loop') {
-                stemsData.push({ name: item.trackName, buffer: item.buffer, gainNode, sourceNode: null, type: 'trk1' });
+                const stemEntry = { name: item.trackName, buffer: item.buffer, gainNode, sourceNode: null, type: 'trk1', muted: false };
+                stemsData.push(stemEntry);
                 const row = document.createElement('div');
                 row.className = 'stem-row';
                 row.innerHTML = `<span class="stem-title">${item.trackName}</span>`;
@@ -1283,7 +1305,8 @@
                 toggleBtn.className = 'btn-toggle on';
                 toggleBtn.textContent = 'ON';
                 toggleBtn.onclick = () => {
-                    if (gainNode.gain.value > 0) {
+                    stemEntry.muted = !stemEntry.muted;
+                    if (stemEntry.muted) {
                         gainNode.gain.value = 0; toggleBtn.textContent = 'OFF'; toggleBtn.className = 'btn-toggle off';
                     } else {
                         gainNode.gain.value = 1; toggleBtn.textContent = 'ON'; toggleBtn.className = 'btn-toggle on';
@@ -1527,15 +1550,21 @@
         solicitarWakeLock();
         const ctx = getAudioContext();
         if (ctx.state === 'suspended') ctx.resume();
-        stemsStartTime = ctx.currentTime - stemsStartOffset;
+        if (endingSourceNode) { try { endingSourceNode.stop(); } catch(e){} endingSourceNode = null; }
+        stemsMasterDuration = stemsData[0].buffer.duration;
+
+        const wrappedOffset = stemsMasterDuration > 0 ? (stemsStartOffset % stemsMasterDuration) : 0;
+        stemsStartOffset = wrappedOffset;
+        stemsStartTime = ctx.currentTime - wrappedOffset;
 
         stemsData.forEach(stem => {
             if (stem.sourceNode) { try { stem.sourceNode.stop(); } catch(e){} }
+            stem.gainNode.gain.value = stem.muted ? 0 : 1;
             const source = ctx.createBufferSource();
             source.buffer = stem.buffer;
             source.loop = isLoopEnabled;
             source.connect(stem.gainNode);
-            source.start(0, stemsStartOffset % stem.buffer.duration);
+            source.start(0, wrappedOffset % stem.buffer.duration);
             source.onended = () => {
                 if (!isLoopEnabled && stemsIsPlaying && stem.type === 'trk1' && !isFillPlaying) {
                     pararTudoGlobal();
@@ -1622,7 +1651,7 @@
         source.onended = () => {
             isFillPlaying = false;
             btnTarget.textContent = `🪘 FILL ${fillNum}`;
-            stemsData.forEach(s => { s.gainNode.gain.value = 1; });
+            stemsData.forEach(s => { s.gainNode.gain.value = s.muted ? 0 : 1; });
         };
     }
 
@@ -1644,10 +1673,12 @@
             isFillPlaying = false;
             btnTarget.textContent = `🪘 FILL ${fillNum}`;
             if (!stemsIsPlaying) return;
+            stemsStartOffset = 0;
             stemsStartTime = ctx.currentTime;
             currentLoopCount++;
             statusDisplay.textContent = `Loop: ${currentLoopCount}`;
             stemsData.forEach(stem => {
+                stem.gainNode.gain.value = stem.muted ? 0 : 1;
                 const src = ctx.createBufferSource();
                 src.buffer = stem.buffer;
                 src.loop = isLoopEnabled;
@@ -1832,6 +1863,9 @@
     }
 
     document.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
         const rawKey = e.key;
         const key = rawKey.toLowerCase();
 
