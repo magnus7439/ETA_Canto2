@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Canto ETA [🎤🎸🥁] Show Unificado por Dia (OFFLINE v3)</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: rgba(20, 20, 20, 0.92);
+            --accent-color: #ff9800;
+            --fill-color-1: #e91e63;
+            --fill-color-2: #9c27b0;
+            --fill-color-3: #3f51b5;
+            --ending-color: #f44336;
+            --text-color: #ffffff;
+            --subtext-color: #b0b0b0;
+            --success-color: #4caf50;
+            --btn-off: #424242;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at top, #26221c 0%, #121212 70%);
+            color: var(--text-color);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .layout-wrapper {
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 355px 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 840px) {
+            .layout-wrapper {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 18px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.75);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+        .header h2 { margin: 0; font-size: 1.05rem; color: #ff4; }
+
+        .badge-offline {
+            font-size: 0.7rem;
+            background: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+            border: 1px solid rgba(76, 175, 80, 0.5);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: bold;
+        }
+
+        .btn-upload-root {
+            background: rgba(255, 152, 0, 0.18);
+            border: 1px dashed var(--accent-color);
+            color: #ffcc80;
+            padding: 11px 10px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.2s;
+            display: block;
+            width: 100%;
+        }
+        .btn-upload-root:hover {
+            background: rgba(255, 152, 0, 0.3);
+        }
+
+        .days-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            background: rgba(0,0,0,0.35);
+            padding: 6px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .day-chip {
+            flex: 1 1 auto;
+            min-width: 58px;
+            padding: 6px 8px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            border-radius: 7px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.06);
+            color: var(--subtext-color);
+            cursor: pointer;
+            text-align: center;
+            text-transform: uppercase;
+            transition: 0.15s;
+        }
+        .day-chip:hover {
+            background: rgba(255,255,255,0.14);
+            color: #fff;
+        }
+        .day-chip.active {
+            background: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
+        }
+        .day-chip .cnt {
+            font-size: 0.65rem;
+            opacity: 0.85;
+            margin-left: 2px;
+        }
+
+        .setlist-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            color: var(--subtext-color);
+            gap: 8px;
+        }
+
+        .setlist-box {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 490px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .song-item {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 9px 10px;
+            cursor: pointer;
+            transition: 0.15s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .song-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .song-item.active {
+            background: rgba(255, 152, 0, 0.22);
+            border-color: var(--accent-color);
+        }
+        .song-item-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .song-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .song-item-title {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #fff;
+            word-break: break-word;
+        }
+        .song-item-meta {
+            font-size: 0.71rem;
+            color: var(--subtext-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .reorder-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+        .btn-mv {
+            background: rgba(255,255,255,0.09);
+            border: 1px solid rgba(255,255,255,0.14);
+            color: #ddd;
+            border-radius: 5px;
+            font-size: 0.62rem;
+            line-height: 1;
+            padding: 3px 5px;
+            cursor: pointer;
+        }
+        .btn-mv:hover:not(:disabled) {
+            background: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
+        }
+        .btn-mv:disabled {
+            opacity: 0.25;
+            cursor: default;
+        }
+
+        .mode-pill {
+            font-size: 0.64rem;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-weight: bold;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .pill-apres { background: rgba(33, 150, 243, 0.25); color: #90caf9; }
+        .pill-stems { background: rgba(233, 30, 99, 0.25); color: #f48fb1; }
+        .pill-wait  { background: rgba(255, 255, 255, 0.1); color: #999; }
+
+        .nav-tabs {
+            display: flex;
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+            padding: 4px;
+            gap: 4px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 8px 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            background: transparent;
+            color: var(--subtext-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        .tab-btn.active { background: var(--accent-color); color: #000; }
+
+        .tab-content { display: none; flex-direction: column; gap: 12px; }
+        .tab-content.active { display: flex; }
+
+        .song-title-box { text-align: center; }
+        .song-title-box h3 { margin: 0 0 4px 0; font-size: 1.25rem; color: #fff; }
+        .song-title-box small { color: #ff4; font-size: 0.85rem; text-transform: uppercase; }
+
+        .timer-box {
+            text-align: center;
+            background: rgba(0,0,0,0.45);
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .timer-inner { display: flex; justify-content: center; align-items: center; gap: 14px; }
+        .timer-display { font-size: 2rem; font-weight: bold; font-family: monospace; color: #fff; }
+        .status-display {
+            font-size: 0.95rem;
+            font-weight: bold;
+            font-family: monospace;
+            color: var(--accent-color);
+            background: rgba(255,152,0,0.15);
+            padding: 4px 12px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 7px;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.15);
+            touch-action: none;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-color);
+            transition: width 0.05s linear;
+            pointer-events: none;
+        }
+
+        .options-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.35);
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.8rem;
+        }
+
+        select {
+            padding: 6px 8px;
+            font-size: 0.8rem;
+            background: #2a2a2a;
+            color: var(--text-color);
+            border: 1px solid #444;
+            border-radius: 8px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        button.ctrl-btn {
+            padding: 13px;
+            font-size: 0.92rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+        button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .controls-grid-apres { display: grid; grid-template-columns: 1fr; gap: 8px; }
+        .controls-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+        .btn-play { background: #4caf50; color: #fff; }
+        .btn-pause { background: #ff9800; color: #000; }
+        .btn-stop { background: rgba(220, 20, 20, 0.85); color: #fff; }
+        .btn-stop.armed { background: var(--ending-color); animation: pulse 0.8s infinite alternate; }
+        .btn-climax { background: var(--ending-color); color: #fff; width: 100%; }
+
+        .btn-fill-1 { background: var(--fill-color-1); color: #fff; }
+        .btn-fill-2 { background: var(--fill-color-2); color: #fff; }
+        .btn-fill-3 { background: var(--fill-color-3); color: #fff; }
+        .btn-fill.armed { animation: pulse 0.8s infinite alternate; background: #ff5252 !important; }
+
+        @keyframes pulse {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0.75; transform: scale(0.98); }
+        }
+
+        .stems-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: rgba(0,0,0,0.3);
+            padding: 8px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            max-height: 130px;
+            overflow-y: auto;
+        }
+        .stem-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.08);
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .stem-title { font-size: 0.8rem; font-weight: bold; }
+        .btn-toggle {
+            padding: 4px 10px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            min-width: 52px;
+            cursor: pointer;
+        }
+        .btn-toggle.on { background: var(--success-color); color: #fff; }
+        .btn-toggle.off { background: var(--btn-off); color: var(--subtext-color); }
+
+        .nav-song-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .btn-nav-song {
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 9px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-nav-song:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .toast { font-size: 0.8rem; text-align: center; color: #ff4; min-height: 18px; font-style: italic; }
+
+        .pedal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .pedal-card {
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .pedal-title { font-size: 0.8rem; font-weight: bold; color: var(--accent-color); display: flex; justify-content: space-between; }
+        .pedal-key-badge { font-size: 0.65rem; background: #333; padding: 2px 4px; border-radius: 4px; color: var(--subtext-color); }
+        .test-box {
+            background: rgba(0,0,0,0.4);
+            border: 2px dashed rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--subtext-color);
+        }
+        .test-box.active { border-color: var(--success-color); color: var(--success-color); font-weight: bold; background: rgba(76, 175, 80, 0.1); }
+    </style>
+</head>
+<body>
+
+<div class="layout-wrapper">
+    <!-- COLUNA ESQUERDA: PASTA RAIZ & DIAS DA SEMANA -->
+    <div class="panel">
+        <div class="header">
+            <h2>📅 Repertório por Dia</h2>
+            <span class="badge-offline">100% OFFLINE</span>
+        </div>
+
+        <label class="btn-upload-root" for="rootFolderInput">
+            📁 Selecionar Pasta Raiz do Show
+            <input type="file" id="rootFolderInput" webkitdirectory directory multiple style="display:none;">
+        </label>
+
+        <div id="daysBar" class="days-bar" style="display:none;"></div>
+
+        <div class="setlist-header">
+            <span id="loadedCountText">Nenhuma pasta carregada</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <button id="btnResetOrder" style="background:transparent;border:none;color:#ffcc80;font-size:0.72rem;cursor:pointer;padding:0;display:none;" title="Restaurar ordem original">Ordem padrão</button>
+                <button id="btnClearSetlist" style="background:transparent;border:none;color:#ff8a80;font-size:0.72rem;cursor:pointer;padding:0;display:none;">Limpar</button>
+            </div>
+        </div>
+
+        <div id="setlistBox" class="setlist-box">
+            <div style="font-size:0.78rem; color:var(--subtext-color); line-height:1.45; background:rgba(0,0,0,0.25); padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
+                <b>Como usar offline:</b><br>
+                Selecione a pasta <code>audios</code> (ou a pasta raiz do show) com subpastas dos dias (ex: <code>domingo</code>, <code>segunda</code>, <code>quinta</code>, <code>sabado</code>).<br>
+                Você pode reordenar as músicas do dia na hora usando os botões <b>▲ / ▼</b> sem renomear arquivos.
+            </div>
+        </div>
+    </div>
+
+    <!-- COLUNA DIREITA: PLAYER UNIFICADO & PEDAL -->
+    <div class="panel">
+        <div class="header">
+            <h2>🎧 Canto ETA — Studio & Palco</h2>
+            <span id="activeModeBadge" class="mode-pill pill-wait">Aguardando</span>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('playerTab')">🎛️ Player</button>
+            <button class="tab-btn" onclick="switchTab('pedalTab')">🦿 Pedal MIDI</button>
+        </div>
+
+        <!-- ABA PLAYER -->
+        <div id="playerTab" class="tab-content active">
+            <div class="song-title-box">
+                <h3 id="songTitle">Selecione a pasta raiz</h3>
+                <small id="songInterpreter">As subpastas dos dias serão detectadas automaticamente</small>
+            </div>
+
+            <div class="timer-box">
+                <div class="timer-inner">
+                    <span id="timerDisplay" class="timer-display">00:00.0</span>
+                    <span id="statusDisplay" class="status-display">Pronto</span>
+                </div>
+                <div id="progressBarBg" class="progress-bar-bg" title="Clique ou arraste para buscar">
+                    <div id="progressBarFill" class="progress-bar-fill"></div>
+                </div>
+            </div>
+
+            <!-- BARRA DE OPÇÕES: MODO APRESENTAÇÃO -->
+            <div id="optionsApres" class="options-bar">
+                <label for="loopTransitionMode" style="color:var(--subtext-color);font-weight:bold;">Transição Loop:</label>
+                <select id="loopTransitionMode">
+                    <option value="crossfade">🔄 Crossfade Suave</option>
+                    <option value="cut">✂️ Corte Seco</option>
+                </select>
+                <button id="btnSwitchToStems" style="background:#333;color:#fff;border:1px solid #555;border-radius:6px;padding:4px 8px;font-size:0.72rem;cursor:pointer;display:none;">Mudar p/ MultiTrack</button>
+            </div>
+
+            <!-- BARRA DE OPÇÕES: MODO MULTITRACK -->
+            <div id="optionsStems" class="options-bar" style="display:none;">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="checkbox" id="chkLoopAtivo" checked onchange="toggleLoopState()" style="width:15px;height:15px;accent-color:var(--accent-color);">
+                    <span>🔄 Repetir Loop</span>
+                </label>
+                <div>
+                    <span>Vira:</span>
+                    <select id="fillModeSelect" onchange="saveFillMode()">
+                        <option value="quantized">Ciclo</option>
+                        <option value="instant">Instant</option>
+                    </select>
+                </div>
+                <button id="btnSwitchToApres" style="background:#333;color:#fff;border:1px solid #555;border-radius:6px;padding:4px 8px;font-size:0.72rem;cursor:pointer;">Mudar p/ Apresentação</button>
+            </div>
+
+            <!-- CONTROLES: MODO APRESENTAÇÃO -->
+            <div id="controlsApres" class="controls-grid-apres">
+                <button id="btnPlayApres" class="ctrl-btn btn-play" disabled>▶ INICIAR APRESENTAÇÃO</button>
+                <div class="controls-row-2">
+                    <button id="btnPauseApres" class="ctrl-btn btn-pause" disabled>⏸ PAUSE</button>
+                    <button id="btnStopApres" class="ctrl-btn btn-stop" disabled>■ PARAR</button>
+                </div>
+                <button id="btnClimaxApres" class="ctrl-btn btn-climax" style="display:none;">🔥 DISPARAR REFRÃO FINAL (CLÍMAX)</button>
+            </div>
+
+            <!-- CONTROLES: MODO MULTITRACK -->
+            <div id="controlsStems" style="display:none; flex-direction:column; gap:10px;">
+                <div class="controls-row-2">
+                    <button id="btnPlayStems" class="ctrl-btn btn-play" disabled>▶ LOOP</button>
+                    <button id="btnFill1" class="ctrl-btn btn-fill-1 btn-fill" style="display:none;" disabled>🪘 FILL 1</button>
+                    <button id="btnFill2" class="ctrl-btn btn-fill-2 btn-fill" style="display:none;" disabled>🥁 FILL 2</button>
+                    <button id="btnFill3" class="ctrl-btn btn-fill-3 btn-fill" style="display:none;" disabled>🔥 FILL 3</button>
+                    <button id="btnStopStems" class="ctrl-btn btn-stop" style="grid-column:span 2;" disabled>■ STOP / FIM</button>
+                </div>
+                <div id="stemsContainer" class="stems-container"></div>
+            </div>
+
+            <!-- NAVEGAÇÃO RÁPIDA ENTRE MÚSICAS DO DIA -->
+            <div class="nav-song-bar">
+                <button id="btnPrevSong" class="btn-nav-song" disabled>⏮ Música Anterior</button>
+                <button id="btnNextSong" class="btn-nav-song" disabled>Próxima Música ⏭</button>
+            </div>
+
+            <div id="toastMessage" class="toast">Pronto para carregar a pasta raiz.</div>
+        </div>
+
+        <!-- ABA PEDAL MIDI -->
+        <div id="pedalTab" class="tab-content">
+            <div style="font-size: 0.8rem; color: var(--subtext-color); text-align: center;">
+                Mapeamento unificado do <b>M-Vave Chocolate Plus</b> (funciona nos dois modos):
+            </div>
+
+            <div class="pedal-grid">
+                <div class="pedal-card">
+                    <div class="pedal-title"><span>PEDAL A</span><span class="pedal-key-badge">PageUp</span></div>
+                    <select id="actionPedalA" onchange="savePedalConfig()">
+                        <option value="stop">⏹ Stop / Parar</option>
+                        <option value="play">▶ Play / Iniciar</option>
+                        <option value="pausePlay">⏸ Pause / Retomar</option>
+                        <option value="climaxOrFill1">🔥 Clímax / Fill 1</option>
+                        <option value="fill2">🥁 Fill 2</option>
+                        <option value="fill3">🔥 Fill 3</option>
+                        <option value="nextSong">⏭ Próxima Música</option>
+                    </select>
+                </div>
+
+                <div class="pedal-card">
+                    <div class="pedal-title"><span>PEDAL B</span><span class="pedal-key-badge">PageDown</span></div>
+                    <select id="actionPedalB" onchange="savePedalConfig()">
+                        <option value="climaxOrFill1">🔥 Clímax / Fill 1</option>
+                        <option value="play">▶ Play / Iniciar</option>
+                        <option value="pausePlay">⏸ Pause / Retomar</option>
+                        <option value="fill2">🥁 Fill 2</option>
+                        <option value="fill3">🔥 Fill 3</option>
+                        <option value="stop">⏹ Stop / Parar</option>
+                        <option value="nextSong">⏭ Próxima Música</option>
+                    </select>
+                </div>
+
+                <div class="pedal-card">
+                    <div class="pedal-title"><span>PEDAL C</span><span class="pedal-key-badge">Espaço</span></div>
+                    <select id="actionPedalC" onchange="savePedalConfig()">
+                        <option value="play">▶ Play / Iniciar</option>
+                        <option value="pausePlay">⏸ Pause / Retomar</option>
+                        <option value="climaxOrFill1">🔥 Clímax / Fill 1</option>
+                        <option value="fill2">🥁 Fill 2</option>
+                        <option value="fill3">🔥 Fill 3</option>
+                        <option value="stop">⏹ Stop / Parar</option>
+                        <option value="nextSong">⏭ Próxima Música</option>
+                    </select>
+                </div>
+
+                <div class="pedal-card">
+                    <div class="pedal-title"><span>PEDAL D</span><span class="pedal-key-badge">Enter</span></div>
+                    <select id="actionPedalD" onchange="savePedalConfig()">
+                        <option value="pausePlay">⏸ Pause / Retomar</option>
+                        <option value="stop">⏹ Stop / Parar</option>
+                        <option value="play">▶ Play / Iniciar</option>
+                        <option value="climaxOrFill1">🔥 Clímax / Fill 1</option>
+                        <option value="fill2">🥁 Fill 2</option>
+                        <option value="fill3">🔥 Fill 3</option>
+                        <option value="nextSong">⏭ Próxima Música</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="testPedalBox" class="test-box">
+                🦶 <b>TESTE DO PEDAL:</b> Pise em qualquer botão do Chocolate Plus para validar o sinal.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const WEEKDAYS_ORDER = [
+        { key: "DOMINGO", label: "DOMINGO" },
+        { key: "SEGUNDA", label: "SEGUNDA" },
+        { key: "TERCA",   label: "TERCA"   },
+        { key: "QUARTA",  label: "QUARTA"  },
+        { key: "QUINTA",  label: "QUINTA"  },
+        { key: "SEXTA",   label: "SEXTA"   },
+        { key: "SABADO",  label: "SABADO"  }
+    ];
+
+    function normalizeKey(str) {
+        return (str || "")
+            .toUpperCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .replace(/-FEIRA/g, "")
+            .replace(/[^A-Z0-9]+/g, " ")
+            .trim();
+    }
+
+    function detectDayFromFolderName(folderName) {
+        const norm = normalizeKey(folderName);
+        for (const d of WEEKDAYS_ORDER) {
+            if (norm === d.key || norm.startsWith(d.key + " ") || norm.endsWith(" " + d.key) || norm.includes(d.key)) {
+                return d.key;
+            }
+        }
+        return null;
+    }
+
+    let dayGroups = new Map();
+    let activeDayKey = null;
+    let currentSongIndex = -1;
+    let activeEngineMode = 'apres';
+
+    const rootFolderInput = document.getElementById('rootFolderInput');
+    const daysBar = document.getElementById('daysBar');
+    const setlistBox = document.getElementById('setlistBox');
+    const loadedCountText = document.getElementById('loadedCountText');
+    const btnClearSetlist = document.getElementById('btnClearSetlist');
+    const btnResetOrder = document.getElementById('btnResetOrder');
+
+    const activeModeBadge = document.getElementById('activeModeBadge');
+    const songTitleEl = document.getElementById('songTitle');
+    const songInterpreterEl = document.getElementById('songInterpreter');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const statusDisplay = document.getElementById('statusDisplay');
+    const progressBarBg = document.getElementById('progressBarBg');
+    const progressBarFill = document.getElementById('progressBarFill');
+    const toastMessage = document.getElementById('toastMessage');
+
+    const optionsApres = document.getElementById('optionsApres');
+    const optionsStems = document.getElementById('optionsStems');
+    const controlsApres = document.getElementById('controlsApres');
+    const controlsStems = document.getElementById('controlsStems');
+    const btnSwitchToStems = document.getElementById('btnSwitchToStems');
+    const btnSwitchToApres = document.getElementById('btnSwitchToApres');
+
+    const loopTransitionModeSelect = document.getElementById('loopTransitionMode');
+    const btnPlayApres = document.getElementById('btnPlayApres');
+    const btnPauseApres = document.getElementById('btnPauseApres');
+    const btnStopApres = document.getElementById('btnStopApres');
+    const btnClimaxApres = document.getElementById('btnClimaxApres');
+
+    const chkLoopAtivo = document.getElementById('chkLoopAtivo');
+    const fillModeSelect = document.getElementById('fillModeSelect');
+    const btnPlayStems = document.getElementById('btnPlayStems');
+    const btnFill1 = document.getElementById('btnFill1');
+    const btnFill2 = document.getElementById('btnFill2');
+    const btnFill3 = document.getElementById('btnFill3');
+    const btnStopStems = document.getElementById('btnStopStems');
+    const stemsContainer = document.getElementById('stemsContainer');
+
+    const btnPrevSong = document.getElementById('btnPrevSong');
+    const btnNextSong = document.getElementById('btnNextSong');
+
+    let audioCtx = null;
+    function getAudioContext() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+    }
+
+    let bufferPart1 = null, bufferLoop = null, bufferClimax = null;
+    let sourcePart1 = null, sourceLoop = null, sourceClimax = null;
+    let gainPart1 = null, gainLoop = null, gainClimax = null;
+    let apresState = 'IDLE';
+    let pausedStateBefore = null;
+    let apresStartTime = 0, apresPauseElapsed = 0, apresActiveDuration = 0;
+
+    let stemsData = [];
+    let fillBuffers = { 1: null, 2: null, 3: null };
+    let fillGainNodes = { 1: null, 2: null, 3: null };
+    let activeFillSource = null;
+    let endingBuffer = null, endingGainNode = null, endingSourceNode = null;
+    let stemsIsPlaying = false, isLoopEnabled = true;
+    let activeFillIndex = 0, isFillArmed = false, isFillPlaying = false, isEndingArmed = false;
+    let stemsStartTime = 0, stemsStartOffset = 0, stemsMasterDuration = 0, currentLoopCount = 1;
+    let fillMode = 'quantized';
+    let syncInterval = null;
+
+    let pedalConfig = {
+        'pageup': 'stop',
+        'pagedown': 'climaxOrFill1',
+        ' ': 'play',
+        'enter': 'pausePlay'
+    };
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        if (tabId === 'playerTab') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('playerTab').classList.add('active');
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('pedalTab').classList.add('active');
+        }
+    }
+
+    function loadConfigs() {
+        const savedPedal = localStorage.getItem('eta_unificado_pedal');
+        if (savedPedal) {
+            try {
+                pedalConfig = JSON.parse(savedPedal);
+                document.getElementById('actionPedalA').value = pedalConfig['pageup'] || 'stop';
+                document.getElementById('actionPedalB').value = pedalConfig['pagedown'] || 'climaxOrFill1';
+                document.getElementById('actionPedalC').value = pedalConfig[' '] || 'play';
+                document.getElementById('actionPedalD').value = pedalConfig['enter'] || 'pausePlay';
+            } catch(e){}
+        }
+        const savedLoopMode = localStorage.getItem('eta_apresentacao_loop_mode');
+        if (savedLoopMode) loopTransitionModeSelect.value = savedLoopMode;
+
+        const savedFillMode = localStorage.getItem('btk_fill_mode');
+        if (savedFillMode) {
+            fillMode = savedFillMode;
+            fillModeSelect.value = savedFillMode;
+        }
+    }
+
+    function savePedalConfig() {
+        pedalConfig = {
+            'pageup': document.getElementById('actionPedalA').value,
+            'pagedown': document.getElementById('actionPedalB').value,
+            ' ': document.getElementById('actionPedalC').value,
+            'enter': document.getElementById('actionPedalD').value
+        };
+        localStorage.setItem('eta_unificado_pedal', JSON.stringify(pedalConfig));
+    }
+
+    loopTransitionModeSelect.addEventListener('change', () => {
+        localStorage.setItem('eta_apresentacao_loop_mode', loopTransitionModeSelect.value);
+    });
+
+    function saveFillMode() {
+        fillMode = fillModeSelect.value;
+        localStorage.setItem('btk_fill_mode', fillMode);
+    }
+
+    function toggleLoopState() {
+        isLoopEnabled = chkLoopAtivo.checked;
+        stemsData.forEach(s => { if (s.sourceNode) s.sourceNode.loop = isLoopEnabled; });
+    }
+
+    function prettifyUnderscores(str) {
+        return (str || "")
+            .replace(/_+/g, " ")
+            .replace(/\s*\(\s*\)\s*$/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function parseTrackMetaFromFilename(filename) {
+        const noExt = filename.replace(/\.[^/.]+$/, "");
+        const orderMatch = noExt.match(/^(\d{1,3})\s*[-._)]\s*(.+)$/);
+        const orderNum = orderMatch ? parseInt(orderMatch[1], 10) : 9999;
+        const body = orderMatch ? orderMatch[2] : noExt;
+
+        const baseClean = body
+            .replace(/[-_](loop|trk1|trk2|trk3|fill1|fill2|fill3|fim|stop|climax|principal)$/i, "")
+            .trim();
+
+        const groupKey = baseClean
+            .toLowerCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+
+        let displayTitle = "";
+        let displaySubtitle = "";
+
+        if (/___/.test(baseClean)) {
+            const tripleParts = baseClean.split(/_{3,}/).map(s => prettifyUnderscores(s)).filter(Boolean);
+            if (tripleParts.length >= 2) {
+                displaySubtitle = tripleParts[0];
+                displayTitle = tripleParts.slice(1).join(" - ");
+            }
+        }
+
+        if (!displayTitle) {
+            const readable = prettifyUnderscores(baseClean);
+            const parts = readable.split(" - ").map(s => s.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+                displaySubtitle = parts[0];
+                displayTitle = parts.slice(1).join(" - ");
+            } else {
+                displayTitle = readable;
+            }
+        }
+
+        return { orderNum, groupKey, displayTitle, displaySubtitle };
+    }
+
+    function detectModeForFiles(files) {
+        const hasFills = files.some(f => {
+            const n = f.name.toLowerCase();
+            return n.includes('-fill') || n.includes('_fill') || n.includes('-trk2') || n.includes('-trk3');
+        });
+        return hasFills ? 'stems' : 'apres';
+    }
+
+    function processRootDirectory(fileList) {
+        const audioFiles = Array.from(fileList || []).filter(f =>
+            f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(f.name)
+        );
+
+        if (audioFiles.length === 0) {
+            toastMessage.textContent = 'Nenhum arquivo de áudio encontrado na pasta selecionada.';
+            return;
+        }
+
+        pararTudoGlobal();
+        const rawDays = new Map();
+
+        for (const file of audioFiles) {
+            const relPath = file.webkitRelativePath || file.name;
+            const segments = relPath.split('/').filter(Boolean);
+
+            let detectedDay = null;
+            let dayLabel = "GERAL";
+            let daySortIdx = 99;
+
+            for (let i = 1; i < segments.length - 1; i++) {
+                const dKey = detectDayFromFolderName(segments[i]);
+                if (dKey) {
+                    detectedDay = dKey;
+                    dayLabel = dKey;
+                    daySortIdx = WEEKDAYS_ORDER.findIndex(w => w.key === dKey);
+                    break;
+                }
+            }
+
+            if (!detectedDay) {
+                if (segments.length >= 3) {
+                    const subName = normalizeKey(segments[1]) || segments[1].toUpperCase();
+                    detectedDay = subName;
+                    dayLabel = subName;
+                    daySortIdx = 50;
+                } else {
+                    detectedDay = "GERAL";
+                    dayLabel = "GERAL";
+                    daySortIdx = 90;
+                }
+            }
+
+            if (!rawDays.has(detectedDay)) {
+                rawDays.set(detectedDay, {
+                    key: detectedDay,
+                    label: dayLabel,
+                    sortIdx: daySortIdx,
+                    songMap: new Map()
+                });
+            }
+
+            const dayEntry = rawDays.get(detectedDay);
+            const meta = parseTrackMetaFromFilename(file.name);
+            const gKey = meta.groupKey || file.name.toLowerCase();
+
+            if (!dayEntry.songMap.has(gKey)) {
+                dayEntry.songMap.set(gKey, {
+                    orderNum: meta.orderNum,
+                    title: meta.displayTitle || prettifyUnderscores(file.name),
+                    subtitle: meta.displaySubtitle,
+                    files: [],
+                    detectedMode: null,
+                    decodedCache: null
+                });
+            }
+
+            const songObj = dayEntry.songMap.get(gKey);
+            if (meta.orderNum < songObj.orderNum) songObj.orderNum = meta.orderNum;
+            songObj.files.push(file);
+        }
+
+        const sortedDays = Array.from(rawDays.values()).sort((a, b) => {
+            if (a.sortIdx !== b.sortIdx) return a.sortIdx - b.sortIdx;
+            return a.label.localeCompare(b.label);
+        });
+
+        dayGroups = new Map();
+        for (const d of sortedDays) {
+            const songs = Array.from(d.songMap.values()).sort((a, b) => {
+                if (a.orderNum !== b.orderNum) return a.orderNum - b.orderNum;
+                return a.title.localeCompare(b.title);
+            });
+            songs.forEach((s, idx) => {
+                s.defaultPos = idx + 1;
+                s.files.sort((fa, fb) => fa.name.localeCompare(fb.name));
+                s.detectedMode = detectModeForFiles(s.files);
+            });
+            dayGroups.set(d.key, { key: d.key, label: d.label, songs });
+        }
+
+        renderDaysBar();
+
+        const todayIdx = new Date().getDay();
+        const todayKey = WEEKDAYS_ORDER[todayIdx]?.key;
+        const initialDay = dayGroups.has(todayKey) ? todayKey : sortedDays[0].key;
+
+        selectDay(initialDay);
+    }
+
+    rootFolderInput.addEventListener('change', (e) => processRootDirectory(e.target.files));
+
+    btnResetOrder.addEventListener('click', () => {
+        const songs = getActiveSongs();
+        if (songs.length === 0) return;
+        const activeSong = currentSongIndex >= 0 ? songs[currentSongIndex] : null;
+        songs.sort((a, b) => a.defaultPos - b.defaultPos);
+        currentSongIndex = activeSong ? songs.indexOf(activeSong) : 0;
+        renderSetlistForActiveDay();
+        toastMessage.textContent = 'Ordem padrão restaurada.';
+    });
+
+    btnClearSetlist.addEventListener('click', () => {
+        pararTudoGlobal();
+        dayGroups = new Map();
+        activeDayKey = null;
+        currentSongIndex = -1;
+        daysBar.style.display = 'none';
+        daysBar.innerHTML = '';
+        btnClearSetlist.style.display = 'none';
+        btnResetOrder.style.display = 'none';
+        loadedCountText.textContent = 'Nenhuma pasta carregada';
+        setlistBox.innerHTML = `
+            <div style="font-size:0.78rem; color:var(--subtext-color); line-height:1.45; background:rgba(0,0,0,0.25); padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
+                <b>Como usar offline:</b><br>
+                Selecione a pasta <code>audios</code> (ou a pasta raiz do show) com subpastas dos dias (ex: <code>domingo</code>, <code>segunda</code>, <code>quinta</code>, <code>sabado</code>).<br>
+                Você pode reordenar as músicas do dia na hora usando os botões <b>▲ / ▼</b> sem renomear arquivos.
+            </div>`;
+        songTitleEl.textContent = 'Selecione a pasta raiz';
+        songInterpreterEl.textContent = 'As subpastas dos dias serão detectadas automaticamente';
+        activeModeBadge.textContent = 'Aguardando';
+        activeModeBadge.className = 'mode-pill pill-wait';
+        toastMessage.textContent = 'Repertório limpo.';
+    });
+
+    function renderDaysBar() {
+        daysBar.innerHTML = '';
+        if (dayGroups.size === 0) {
+            daysBar.style.display = 'none';
+            return;
+        }
+        daysBar.style.display = 'flex';
+        btnClearSetlist.style.display = 'inline-block';
+        btnResetOrder.style.display = 'inline-block';
+
+        for (const [key, group] of dayGroups.entries()) {
+            const btn = document.createElement('button');
+            btn.className = `day-chip ${key === activeDayKey ? 'active' : ''}`;
+            btn.innerHTML = `${group.label}<span class="cnt">(${group.songs.length})</span>`;
+            btn.onclick = () => selectDay(key);
+            daysBar.appendChild(btn);
+        }
+    }
+
+    function selectDay(dayKey) {
+        if (!dayGroups.has(dayKey)) return;
+        pararTudoGlobal();
+        activeDayKey = dayKey;
+        currentSongIndex = -1;
+        renderDaysBar();
+        renderSetlistForActiveDay();
+
+        const group = dayGroups.get(dayKey);
+        if (group.songs.length > 0) {
+            selectSong(0);
+        }
+    }
+
+    function getActiveSongs() {
+        if (!activeDayKey || !dayGroups.has(activeDayKey)) return [];
+        return dayGroups.get(activeDayKey).songs;
+    }
+
+    function moveSong(idx, delta) {
+        const songs = getActiveSongs();
+        const targetIdx = idx + delta;
+        if (idx < 0 || idx >= songs.length || targetIdx < 0 || targetIdx >= songs.length) return;
+
+        const [moved] = songs.splice(idx, 1);
+        songs.splice(targetIdx, 0, moved);
+
+        if (currentSongIndex === idx) {
+            currentSongIndex = targetIdx;
+        } else if (idx < currentSongIndex && targetIdx >= currentSongIndex) {
+            currentSongIndex--;
+        } else if (idx > currentSongIndex && targetIdx <= currentSongIndex) {
+            currentSongIndex++;
+        }
+
+        renderSetlistForActiveDay();
+    }
+
+    function renderSetlistForActiveDay() {
+        const songs = getActiveSongs();
+        setlistBox.innerHTML = '';
+        loadedCountText.textContent = `${activeDayKey} • ${songs.length} música(s)`;
+
+        songs.forEach((song, idx) => {
+            const div = document.createElement('div');
+            div.className = `song-item ${idx === currentSongIndex ? 'active' : ''}`;
+
+            const pillHtml = song.detectedMode === 'stems'
+                ? `<span class="mode-pill pill-stems">MultiTrack (${song.files.length})</span>`
+                : `<span class="mode-pill pill-apres">Apres (${song.files.length})</span>`;
+
+            const numLabel = String(idx + 1).padStart(2, '0');
+
+            const mainDiv = document.createElement('div');
+            mainDiv.className = 'song-item-main';
+            mainDiv.innerHTML = `
+                <div class="song-item-top">
+                    <span class="song-item-title">${numLabel}. ${song.title}</span>
+                    ${pillHtml}
+                </div>
+                <div class="song-item-meta">
+                    <span>${song.subtitle ? '🎤 ' + song.subtitle : prettifyUnderscores(song.files[0].name)}</span>
+                </div>
+            `;
+            mainDiv.onclick = () => selectSong(idx);
+
+            const reorderDiv = document.createElement('div');
+            reorderDiv.className = 'reorder-btns';
+
+            const btnUp = document.createElement('button');
+            btnUp.className = 'btn-mv';
+            btnUp.textContent = '▲';
+            btnUp.title = 'Subir na ordem';
+            btnUp.disabled = idx === 0;
+            btnUp.onclick = (ev) => { ev.stopPropagation(); moveSong(idx, -1); };
+
+            const btnDown = document.createElement('button');
+            btnDown.className = 'btn-mv';
+            btnDown.textContent = '▼';
+            btnDown.title = 'Descer na ordem';
+            btnDown.disabled = idx === songs.length - 1;
+            btnDown.onclick = (ev) => { ev.stopPropagation(); moveSong(idx, 1); };
+
+            reorderDiv.appendChild(btnUp);
+            reorderDiv.appendChild(btnDown);
+
+            div.appendChild(mainDiv);
+            div.appendChild(reorderDiv);
+            setlistBox.appendChild(div);
+        });
+
+        updatePrevNextButtons();
+    }
+
+    function updatePrevNextButtons() {
+        const songs = getActiveSongs();
+        btnPrevSong.disabled = currentSongIndex <= 0;
+        btnNextSong.disabled = currentSongIndex < 0 || currentSongIndex >= songs.length - 1;
+    }
+
+    btnPrevSong.addEventListener('click', () => {
+        if (currentSongIndex > 0) selectSong(currentSongIndex - 1);
+    });
+    btnNextSong.addEventListener('click', () => {
+        const songs = getActiveSongs();
+        if (currentSongIndex < songs.length - 1) selectSong(currentSongIndex + 1);
+    });
+
+    function setActiveEngineUI(mode) {
+        activeEngineMode = mode;
+        if (mode === 'stems') {
+            optionsApres.style.display = 'none';
+            controlsApres.style.display = 'none';
+            optionsStems.style.display = 'flex';
+            controlsStems.style.display = 'flex';
+            activeModeBadge.textContent = 'MultiTrack Studio';
+            activeModeBadge.className = 'mode-pill pill-stems';
+        } else {
+            optionsStems.style.display = 'none';
+            controlsStems.style.display = 'none';
+            optionsApres.style.display = 'flex';
+            controlsApres.style.display = 'grid';
+            activeModeBadge.textContent = 'Apresentação & Fim';
+            activeModeBadge.className = 'mode-pill pill-apres';
+        }
+    }
+
+    btnSwitchToStems.addEventListener('click', () => {
+        const songs = getActiveSongs();
+        if (currentSongIndex >= 0 && songs[currentSongIndex]) {
+            songs[currentSongIndex].detectedMode = 'stems';
+            songs[currentSongIndex].decodedCache = null;
+            selectSong(currentSongIndex);
+        }
+    });
+    btnSwitchToApres.addEventListener('click', () => {
+        const songs = getActiveSongs();
+        if (currentSongIndex >= 0 && songs[currentSongIndex]) {
+            songs[currentSongIndex].detectedMode = 'apres';
+            songs[currentSongIndex].decodedCache = null;
+            selectSong(currentSongIndex);
+        }
+    });
+
+    async function decodeFileToBuffer(file) {
+        const ctx = getAudioContext();
+        const arrayBuffer = await file.arrayBuffer();
+        return await ctx.decodeAudioData(arrayBuffer);
+    }
+
+    async function selectSong(idx) {
+        const songs = getActiveSongs();
+        if (!songs[idx]) return;
+
+        pararTudoGlobal();
+        currentSongIndex = idx;
+        const song = songs[idx];
+        renderSetlistForActiveDay();
+
+        const numLabel = String(idx + 1).padStart(2, '0');
+        songTitleEl.textContent = `${numLabel}. ${song.title}`;
+        songInterpreterEl.textContent = `${activeDayKey}${song.subtitle ? ' • 🎤 ' + song.subtitle : ''}`;
+
+        const mode = song.detectedMode || 'apres';
+        setActiveEngineUI(mode);
+        btnSwitchToStems.style.display = song.files.length > 1 ? 'inline-block' : 'none';
+
+        toastMessage.textContent = 'Decodificando áudios locais...';
+
+        try {
+            if (mode === 'apres') {
+                await loadSongAsApres(song);
+            } else {
+                await loadSongAsStems(song);
+            }
+        } catch (err) {
+            console.error(err);
+            toastMessage.textContent = 'Erro ao decodificar arquivo de áudio.';
+        }
+    }
+
+    async function loadSongAsApres(song) {
+        bufferPart1 = null;
+        bufferLoop = null;
+        bufferClimax = null;
+
+        if (song.decodedCache && song.decodedCache.mode === 'apres') {
+            ({ bufferPart1, bufferLoop, bufferClimax } = song.decodedCache);
+        } else {
+            const unclassified = [];
+            for (const file of song.files) {
+                const nameLower = file.name.toLowerCase();
+                const buf = await decodeFileToBuffer(file);
+                if (nameLower.includes('-loop') || nameLower.includes('_loop')) {
+                    bufferLoop = buf;
+                } else if (nameLower.includes('-fim') || nameLower.includes('_fim') || nameLower.includes('-stop') || nameLower.includes('-climax')) {
+                    bufferClimax = buf;
+                } else {
+                    unclassified.push(buf);
+                }
+            }
+            for (const buf of unclassified) {
+                if (!bufferPart1) bufferPart1 = buf;
+                else if (!bufferLoop) bufferLoop = buf;
+                else if (!bufferClimax) bufferClimax = buf;
+            }
+            song.decodedCache = { mode: 'apres', bufferPart1, bufferLoop, bufferClimax };
+        }
+
+        btnPlayApres.disabled = !(bufferPart1 || bufferLoop);
+        btnStopApres.disabled = !(bufferPart1 || bufferLoop);
+        btnPauseApres.disabled = true;
+
+        const partes = [
+            bufferPart1 ? 'Principal' : null,
+            bufferLoop ? 'Loop' : null,
+            bufferClimax ? 'Clímax/Fim' : null
+        ].filter(Boolean).join(' + ');
+        toastMessage.textContent = `✅ Pronta (${partes})`;
+    }
+
+    async function loadSongAsStems(song) {
+        const ctx = getAudioContext();
+        stemsContainer.innerHTML = '';
+        stemsData = [];
+        fillBuffers = { 1: null, 2: null, 3: null };
+        fillGainNodes = { 1: null, 2: null, 3: null };
+        endingBuffer = null;
+
+        [btnFill1, btnFill2, btnFill3].forEach(b => { b.style.display = 'none'; b.disabled = true; });
+        btnPlayStems.disabled = true;
+        btnStopStems.disabled = true;
+
+        let decodedItems = [];
+        if (song.decodedCache && song.decodedCache.mode === 'stems') {
+            decodedItems = song.decodedCache.items;
+        } else {
+            for (let i = 0; i < song.files.length; i++) {
+                const file = song.files[i];
+                const urlLower = file.name.toLowerCase();
+                let detectedType = '';
+                let trackName = prettifyUnderscores(file.name.replace(/\.[^/.]+$/, ""));
+
+                if (urlLower.includes('-loop') || urlLower.includes('_loop') || urlLower.includes('-trk1')) {
+                    detectedType = 'loop'; trackName = 'Loop Principal';
+                } else if (urlLower.includes('-fill1') || urlLower.includes('_fill1') || urlLower.includes('-trk2')) {
+                    detectedType = 'fill1'; trackName = 'Fill 1';
+                } else if (urlLower.includes('-fill2') || urlLower.includes('_fill2')) {
+                    detectedType = 'fill2'; trackName = 'Fill 2';
+                } else if (urlLower.includes('-fill3') || urlLower.includes('_fill3') || urlLower.includes('-trk3')) {
+                    detectedType = 'fill3'; trackName = 'Fill 3';
+                } else if (urlLower.includes('-fim') || urlLower.includes('_fim') || urlLower.includes('-stop')) {
+                    detectedType = 'ending'; trackName = 'Fim (Stop)';
+                } else {
+                    detectedType = i === 0 ? 'loop' : i === 1 ? 'fill1' : i === 2 ? 'fill2' : i === 3 ? 'fill3' : 'ending';
+                }
+
+                const buffer = await decodeFileToBuffer(file);
+                decodedItems.push({ detectedType, trackName, buffer });
+            }
+            song.decodedCache = { mode: 'stems', items: decodedItems };
+        }
+
+        for (const item of decodedItems) {
+            const gainNode = ctx.createGain();
+            gainNode.gain.value = 1;
+            gainNode.connect(ctx.destination);
+
+            if (item.detectedType === 'loop') {
+                stemsData.push({ name: item.trackName, buffer: item.buffer, gainNode, sourceNode: null, type: 'trk1' });
+                const row = document.createElement('div');
+                row.className = 'stem-row';
+                row.innerHTML = `<span class="stem-title">${item.trackName}</span>`;
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'btn-toggle on';
+                toggleBtn.textContent = 'ON';
+                toggleBtn.onclick = () => {
+                    if (gainNode.gain.value > 0) {
+                        gainNode.gain.value = 0; toggleBtn.textContent = 'OFF'; toggleBtn.className = 'btn-toggle off';
+                    } else {
+                        gainNode.gain.value = 1; toggleBtn.textContent = 'ON'; toggleBtn.className = 'btn-toggle on';
+                    }
+                };
+                row.appendChild(toggleBtn);
+                stemsContainer.appendChild(row);
+            } else if (item.detectedType === 'fill1') {
+                fillBuffers[1] = item.buffer; fillGainNodes[1] = gainNode; btnFill1.style.display = 'block';
+            } else if (item.detectedType === 'fill2') {
+                fillBuffers[2] = item.buffer; fillGainNodes[2] = gainNode; btnFill2.style.display = 'block';
+            } else if (item.detectedType === 'fill3') {
+                fillBuffers[3] = item.buffer; fillGainNodes[3] = gainNode; btnFill3.style.display = 'block';
+            } else if (item.detectedType === 'ending') {
+                endingBuffer = item.buffer; endingGainNode = gainNode;
+            }
+        }
+
+        if (stemsData.length > 0) {
+            stemsMasterDuration = stemsData[0].buffer.duration;
+            btnPlayStems.disabled = false;
+            btnStopStems.disabled = false;
+            if (fillBuffers[1]) btnFill1.disabled = false;
+            if (fillBuffers[2]) btnFill2.disabled = false;
+            if (fillBuffers[3]) btnFill3.disabled = false;
+            statusDisplay.textContent = 'Loop: 1';
+            toastMessage.textContent = '✅ Stems prontos para tocar!';
+        } else {
+            toastMessage.textContent = 'Nenhum loop principal encontrado.';
+        }
+    }
+
+    function getApresElapsed() {
+        if (!audioCtx) return 0;
+        if (apresState === 'PAUSED') return apresPauseElapsed;
+        const raw = audioCtx.currentTime - apresStartTime;
+        if (apresState === 'LOOPING' && apresActiveDuration > 0) return raw % apresActiveDuration;
+        return Math.max(0, raw);
+    }
+
+    function updateUiTime(elapsed, duration) {
+        const dur = duration > 0 ? duration : 0;
+        const remaining = Math.max(0, dur - elapsed);
+        const percent = dur > 0 ? Math.min(100, Math.max(0, (elapsed / dur) * 100)) : 0;
+        progressBarFill.style.width = `${percent}%`;
+
+        const mins = Math.floor(remaining / 60).toString().padStart(2, '0');
+        const secs = Math.floor(remaining % 60).toString().padStart(2, '0');
+        const ms = Math.floor((remaining % 1) * 10);
+        timerDisplay.textContent = `${mins}:${secs}.${ms}`;
+    }
+
+    function iniciarPart1At(offsetSec = 0) {
+        const ctx = getAudioContext();
+        if (sourcePart1) { sourcePart1.onended = null; try { sourcePart1.stop(); } catch(e){} sourcePart1 = null; }
+
+        const safeOffset = Math.max(0, Math.min(offsetSec, Math.max(0, bufferPart1.duration - 0.05)));
+        apresState = 'MUSICA';
+        statusDisplay.textContent = 'Música';
+        apresActiveDuration = bufferPart1.duration;
+        apresStartTime = ctx.currentTime - safeOffset;
+
+        gainPart1 = ctx.createGain();
+        gainPart1.gain.setValueAtTime(1, ctx.currentTime);
+        gainPart1.connect(ctx.destination);
+
+        sourcePart1 = ctx.createBufferSource();
+        sourcePart1.buffer = bufferPart1;
+        sourcePart1.connect(gainPart1);
+        sourcePart1.start(0, safeOffset);
+
+        sourcePart1.onended = () => {
+            if (apresState === 'MUSICA') {
+                if (bufferLoop) {
+                    entrarNoLoopInstrumental(0);
+                } else {
+                    pararTudoGlobal();
+                    statusDisplay.textContent = 'Finalizado';
+                    toastMessage.textContent = 'Música concluída.';
+                }
+            }
+        };
+
+        btnPlayApres.disabled = true;
+        btnPauseApres.disabled = false;
+        btnPauseApres.textContent = '⏸ PAUSE';
+        btnClimaxApres.style.display = (bufferLoop || bufferClimax) ? 'block' : 'none';
+        startGlobalTimer();
+    }
+
+    function iniciarApresentacao() {
+        if (apresState !== 'IDLE' && apresState !== 'PAUSED') pararTudoGlobal();
+        solicitarWakeLock();
+        const ctx = getAudioContext();
+
+        if (apresState === 'PAUSED') {
+            if (ctx.state === 'suspended') ctx.resume();
+            apresState = pausedStateBefore || (sourceLoop ? 'LOOPING' : (sourcePart1 ? 'MUSICA' : 'CLIMAX'));
+            statusDisplay.textContent = (apresState === 'LOOPING' ? 'Loop' : (apresState === 'MUSICA' ? 'Música' : 'Clímax Final'));
+            apresStartTime = ctx.currentTime - apresPauseElapsed;
+            btnPauseApres.textContent = '⏸ PAUSE';
+            startGlobalTimer();
+            return;
+        }
+
+        if (bufferPart1) {
+            iniciarPart1At(0);
+        } else if (bufferLoop) {
+            entrarNoLoopInstrumental(0);
+            btnPlayApres.disabled = true;
+            btnPauseApres.disabled = false;
+            btnPauseApres.textContent = '⏸ PAUSE';
+            btnClimaxApres.style.display = bufferClimax ? 'block' : 'none';
+            startGlobalTimer();
+        }
+    }
+
+    function alternarPauseApres() {
+        if (apresState === 'IDLE') { iniciarApresentacao(); return; }
+        const ctx = getAudioContext();
+        if (apresState === 'PAUSED') {
+            iniciarApresentacao();
+        } else {
+            apresPauseElapsed = getApresElapsed();
+            pausedStateBefore = apresState;
+            if (ctx.state === 'running') ctx.suspend();
+            apresState = 'PAUSED';
+            statusDisplay.textContent = 'Pausado';
+            btnPauseApres.textContent = '▶ RETOMAR';
+            stopGlobalTimer();
+        }
+    }
+
+    function entrarNoLoopInstrumental(offsetSec = 0) {
+        if (!bufferLoop) return;
+        const ctx = getAudioContext();
+        const prevPart1Source = sourcePart1;
+        const prevPart1Gain = gainPart1;
+        sourcePart1 = null; gainPart1 = null;
+
+        apresState = 'LOOPING';
+        statusDisplay.textContent = 'Loop';
+        apresActiveDuration = bufferLoop.duration;
+        const safeOffset = apresActiveDuration > 0 ? (offsetSec % apresActiveDuration) : 0;
+        apresStartTime = ctx.currentTime - safeOffset;
+
+        gainLoop = ctx.createGain();
+        gainLoop.connect(ctx.destination);
+
+        sourceLoop = ctx.createBufferSource();
+        sourceLoop.buffer = bufferLoop;
+        sourceLoop.loop = true;
+        sourceLoop.connect(gainLoop);
+
+        const mode = loopTransitionModeSelect.value;
+        if (mode === 'crossfade' && prevPart1Source && prevPart1Gain) {
+            gainLoop.gain.setValueAtTime(0, ctx.currentTime);
+            gainLoop.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.8);
+            sourceLoop.start(0, safeOffset);
+
+            prevPart1Gain.gain.setValueAtTime(1, ctx.currentTime);
+            prevPart1Gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.8);
+            setTimeout(() => { if (prevPart1Source) { prevPart1Source.onended = null; try { prevPart1Source.stop(); } catch(e){} } }, 900);
+        } else {
+            gainLoop.gain.setValueAtTime(1, ctx.currentTime);
+            if (prevPart1Source) { prevPart1Source.onended = null; try { prevPart1Source.stop(); } catch(e){} }
+            sourceLoop.start(0, safeOffset);
+        }
+    }
+
+    function iniciarClimaxAt(offsetSec = 0) {
+        const ctx = getAudioContext();
+        if (ctx.state === 'suspended') ctx.resume();
+        if (sourceClimax) { sourceClimax.onended = null; try { sourceClimax.stop(); } catch(e){} sourceClimax = null; }
+
+        const wasAlreadyClimax = (apresState === 'CLIMAX');
+        apresState = 'CLIMAX';
+        statusDisplay.textContent = 'Clímax Final';
+        btnClimaxApres.style.display = 'none';
+        btnPauseApres.disabled = false;
+        btnPauseApres.textContent = '⏸ PAUSE';
+
+        if (bufferClimax) {
+            const safeOffset = Math.max(0, Math.min(offsetSec, Math.max(0, bufferClimax.duration - 0.05)));
+            apresActiveDuration = bufferClimax.duration;
+            apresStartTime = ctx.currentTime - safeOffset;
+
+            gainClimax = ctx.createGain();
+            gainClimax.gain.setValueAtTime(1, ctx.currentTime);
+            gainClimax.connect(ctx.destination);
+
+            sourceClimax = ctx.createBufferSource();
+            sourceClimax.buffer = bufferClimax;
+            sourceClimax.connect(gainClimax);
+            sourceClimax.start(0, safeOffset);
+
+            if (!wasAlreadyClimax) {
+                if (gainLoop && sourceLoop) {
+                    const oldLoop = sourceLoop, oldLoopGain = gainLoop;
+                    sourceLoop = null; gainLoop = null;
+                    oldLoopGain.gain.setValueAtTime(1, ctx.currentTime);
+                    oldLoopGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.5);
+                    setTimeout(() => { try { oldLoop.stop(); } catch(e){} }, 1600);
+                }
+                if (gainPart1 && sourcePart1) {
+                    const oldPart1 = sourcePart1, oldPart1Gain = gainPart1;
+                    sourcePart1 = null; gainPart1 = null;
+                    oldPart1.onended = null;
+                    oldPart1Gain.gain.setValueAtTime(1, ctx.currentTime);
+                    oldPart1Gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.5);
+                    setTimeout(() => { try { oldPart1.stop(); } catch(e){} }, 1600);
+                }
+            }
+
+            sourceClimax.onended = () => {
+                if (apresState === 'CLIMAX') {
+                    pararTudoGlobal();
+                    statusDisplay.textContent = 'Finalizado';
+                    toastMessage.textContent = 'Apresentação encerrada com sucesso.';
+                }
+            };
+            startGlobalTimer();
+        } else {
+            pararTudoGlobal();
+            statusDisplay.textContent = 'Finalizado';
+        }
+    }
+
+    function dispararClimax() {
+        if (apresState !== 'LOOPING' && apresState !== 'MUSICA' && apresState !== 'PAUSED') return;
+        iniciarClimaxAt(0);
+    }
+
+    btnPlayApres.addEventListener('click', iniciarApresentacao);
+    btnPauseApres.addEventListener('click', alternarPauseApres);
+    btnClimaxApres.addEventListener('click', dispararClimax);
+    btnStopApres.addEventListener('click', pararTudoGlobal);
+
+    function playStemsAll() {
+        if (stemsData.length === 0) return;
+        solicitarWakeLock();
+        const ctx = getAudioContext();
+        if (ctx.state === 'suspended') ctx.resume();
+        stemsStartTime = ctx.currentTime - stemsStartOffset;
+
+        stemsData.forEach(stem => {
+            if (stem.sourceNode) { try { stem.sourceNode.stop(); } catch(e){} }
+            const source = ctx.createBufferSource();
+            source.buffer = stem.buffer;
+            source.loop = isLoopEnabled;
+            source.connect(stem.gainNode);
+            source.start(0, stemsStartOffset % stem.buffer.duration);
+            source.onended = () => {
+                if (!isLoopEnabled && stemsIsPlaying && stem.type === 'trk1' && !isFillPlaying) {
+                    pararTudoGlobal();
+                }
+            };
+            stem.sourceNode = source;
+        });
+
+        stemsIsPlaying = true;
+        btnPlayStems.textContent = '⏸ PAUSAR';
+        startGlobalTimer();
+    }
+
+    function pauseStemsAll() {
+        if (!stemsIsPlaying) return;
+        const ctx = getAudioContext();
+        stemsStartOffset = ctx.currentTime - stemsStartTime;
+        stemsData.forEach(stem => {
+            if (stem.sourceNode) { try { stem.sourceNode.stop(); } catch(e){} stem.sourceNode = null; }
+        });
+        stemsIsPlaying = false;
+        btnPlayStems.textContent = '▶ LOOP';
+        stopGlobalTimer();
+    }
+
+    btnPlayStems.addEventListener('click', () => { if (!stemsIsPlaying) playStemsAll(); else pauseStemsAll(); });
+
+    function dispararFill(fillNum) {
+        if (!stemsIsPlaying || !fillBuffers[fillNum] || isFillPlaying) return;
+        activeFillIndex = fillNum;
+        if (fillMode === 'instant') {
+            executarFillInstantaneo(fillNum);
+        } else {
+            const btnTarget = fillNum === 1 ? btnFill1 : fillNum === 2 ? btnFill2 : btnFill3;
+            if (!isFillArmed) {
+                isFillArmed = true;
+                btnTarget.classList.add('armed');
+                btnTarget.textContent = `⏳ FILL ${fillNum}...`;
+            } else {
+                isFillArmed = false;
+                btnTarget.classList.remove('armed');
+                btnTarget.textContent = `🪘 FILL ${fillNum}`;
+            }
+        }
+    }
+
+    btnFill1.addEventListener('click', () => dispararFill(1));
+    btnFill2.addEventListener('click', () => dispararFill(2));
+    btnFill3.addEventListener('click', () => dispararFill(3));
+
+    btnStopStems.addEventListener('click', () => {
+        if (!stemsIsPlaying) return;
+        if (!endingBuffer) { pararTudoGlobal(); return; }
+        if (fillMode === 'instant') {
+            dispararFinalizacaoStems();
+        } else {
+            if (!isEndingArmed) {
+                isEndingArmed = true;
+                btnStopStems.classList.add('armed');
+                btnStopStems.textContent = '⏳ FINALIZANDO...';
+            } else {
+                isEndingArmed = false;
+                btnStopStems.classList.remove('armed');
+                btnStopStems.textContent = '■ STOP / FIM';
+            }
+        }
+    });
+
+    function executarFillQuantizado(fillNum) {
+        isFillArmed = false; isFillPlaying = true;
+        const btnTarget = fillNum === 1 ? btnFill1 : fillNum === 2 ? btnFill2 : btnFill3;
+        [btnFill1, btnFill2, btnFill3].forEach(b => b.classList.remove('armed'));
+        btnTarget.textContent = `🔥 FILL ${fillNum}...`;
+
+        const ctx = getAudioContext();
+        stemsData.forEach(s => { if (s.sourceNode) s.gainNode.gain.value = 0; });
+        if (activeFillSource) { try { activeFillSource.stop(); } catch(e){} }
+        const source = ctx.createBufferSource();
+        source.buffer = fillBuffers[fillNum];
+        source.connect(fillGainNodes[fillNum]);
+        source.start(0);
+        activeFillSource = source;
+
+        source.onended = () => {
+            isFillPlaying = false;
+            btnTarget.textContent = `🪘 FILL ${fillNum}`;
+            stemsData.forEach(s => { s.gainNode.gain.value = 1; });
+        };
+    }
+
+    function executarFillInstantaneo(fillNum) {
+        isFillPlaying = true;
+        const btnTarget = fillNum === 1 ? btnFill1 : fillNum === 2 ? btnFill2 : btnFill3;
+        btnTarget.textContent = `🔥 FILL ${fillNum}...`;
+
+        const ctx = getAudioContext();
+        stemsData.forEach(s => { if (s.sourceNode) { try { s.sourceNode.stop(); } catch(e){} s.sourceNode = null; } });
+        if (activeFillSource) { try { activeFillSource.stop(); } catch(e){} }
+        const source = ctx.createBufferSource();
+        source.buffer = fillBuffers[fillNum];
+        source.connect(fillGainNodes[fillNum]);
+        source.start(0);
+        activeFillSource = source;
+
+        source.onended = () => {
+            isFillPlaying = false;
+            btnTarget.textContent = `🪘 FILL ${fillNum}`;
+            if (!stemsIsPlaying) return;
+            stemsStartTime = ctx.currentTime;
+            currentLoopCount++;
+            statusDisplay.textContent = `Loop: ${currentLoopCount}`;
+            stemsData.forEach(stem => {
+                const src = ctx.createBufferSource();
+                src.buffer = stem.buffer;
+                src.loop = isLoopEnabled;
+                src.connect(stem.gainNode);
+                src.start(0, 0);
+                stem.sourceNode = src;
+            });
+        };
+    }
+
+    function dispararFinalizacaoStems() {
+        isEndingArmed = false;
+        btnStopStems.classList.remove('armed');
+        const ctx = getAudioContext();
+        stemsData.forEach(s => { if (s.sourceNode) { try { s.sourceNode.stop(); } catch(e){} } });
+        if (activeFillSource) { try { activeFillSource.stop(); } catch(e){} activeFillSource = null; }
+        if (endingSourceNode) { try { endingSourceNode.stop(); } catch(e){} }
+
+        const source = ctx.createBufferSource();
+        source.buffer = endingBuffer;
+        source.connect(endingGainNode);
+        source.start(0);
+        endingSourceNode = source;
+
+        stemsStartTime = ctx.currentTime;
+        stemsMasterDuration = endingBuffer.duration;
+        statusDisplay.textContent = 'FIM';
+
+        source.onended = () => {
+            pararTudoGlobal();
+            toastMessage.textContent = 'Finalização concluída.';
+        };
+    }
+
+    function startGlobalTimer() {
+        stopGlobalTimer();
+        syncInterval = setInterval(() => {
+            if (activeEngineMode === 'apres') {
+                if (apresState === 'PAUSED' || apresState === 'IDLE') return;
+                updateUiTime(getApresElapsed(), apresActiveDuration);
+            } else {
+                if (!stemsIsPlaying || stemsMasterDuration === 0) return;
+                const ctx = getAudioContext();
+                const totalElapsed = ctx.currentTime - stemsStartTime;
+                if (endingSourceNode && totalElapsed >= stemsMasterDuration) return;
+
+                const currentPos = totalElapsed % stemsMasterDuration;
+                const newLoop = Math.floor(totalElapsed / stemsMasterDuration) + 1;
+
+                if (!endingSourceNode && newLoop !== currentLoopCount) {
+                    currentLoopCount = newLoop;
+                    statusDisplay.textContent = `Loop: ${currentLoopCount}`;
+                    if (isEndingArmed) dispararFinalizacaoStems();
+                    else if (isFillArmed && fillMode === 'quantized') executarFillQuantizado(activeFillIndex);
+                }
+                updateUiTime(currentPos, stemsMasterDuration);
+            }
+        }, 50);
+    }
+
+    function stopGlobalTimer() { if (syncInterval) clearInterval(syncInterval); }
+
+    function pararTudoGlobal() {
+        const ctx = getAudioContext();
+        if (ctx.state === 'suspended') ctx.resume();
+        stopGlobalTimer();
+
+        apresState = 'IDLE'; pausedStateBefore = null; apresPauseElapsed = 0;
+        if (sourcePart1) { sourcePart1.onended = null; try { sourcePart1.stop(); } catch(e){} sourcePart1 = null; }
+        if (sourceLoop) { try { sourceLoop.stop(); } catch(e){} sourceLoop = null; }
+        if (sourceClimax) { sourceClimax.onended = null; try { sourceClimax.stop(); } catch(e){} sourceClimax = null; }
+        btnPlayApres.disabled = !(bufferPart1 || bufferLoop);
+        btnPauseApres.disabled = true;
+        btnPauseApres.textContent = '⏸ PAUSE';
+        btnClimaxApres.style.display = 'none';
+
+        stemsData.forEach(s => { if (s.sourceNode) { try { s.sourceNode.stop(); } catch(e){} s.sourceNode = null; } });
+        if (activeFillSource) { try { activeFillSource.stop(); } catch(e){} activeFillSource = null; }
+        if (endingSourceNode) { try { endingSourceNode.stop(); } catch(e){} endingSourceNode = null; }
+        stemsIsPlaying = false; isFillArmed = false; isFillPlaying = false; isEndingArmed = false;
+        stemsStartOffset = 0; currentLoopCount = 1;
+        if (stemsData.length > 0) stemsMasterDuration = stemsData[0].buffer.duration;
+
+        [btnFill1, btnFill2, btnFill3].forEach(b => b.classList.remove('armed'));
+        btnFill1.textContent = '🪘 FILL 1';
+        btnFill2.textContent = '🥁 FILL 2';
+        btnFill3.textContent = '🔥 FILL 3';
+        btnStopStems.classList.remove('armed');
+        btnStopStems.textContent = '■ STOP / FIM';
+        btnPlayStems.textContent = '▶ LOOP';
+
+        progressBarFill.style.width = '0%';
+        timerDisplay.textContent = '00:00.0';
+        statusDisplay.textContent = activeEngineMode === 'stems' ? 'Loop: 1' : 'Pronto';
+    }
+
+    function buscarNaBarra(clientX) {
+        const rect = progressBarBg.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+
+        if (activeEngineMode === 'stems') {
+            if (stemsMasterDuration <= 0) return;
+            const targetSec = ratio * stemsMasterDuration;
+            stemsStartOffset = targetSec;
+            if (stemsIsPlaying) {
+                playStemsAll();
+            }
+            updateUiTime(targetSec, stemsMasterDuration);
+            return;
+        }
+
+        if (apresState === 'IDLE') {
+            if (bufferPart1) {
+                const t = ratio * bufferPart1.duration;
+                solicitarWakeLock();
+                iniciarPart1At(t);
+                updateUiTime(t, bufferPart1.duration);
+            } else if (bufferLoop) {
+                const t = ratio * bufferLoop.duration;
+                solicitarWakeLock();
+                entrarNoLoopInstrumental(t);
+                btnPlayApres.disabled = true; btnPauseApres.disabled = false;
+                startGlobalTimer();
+                updateUiTime(t, bufferLoop.duration);
+            }
+            return;
+        }
+
+        const st = (apresState === 'PAUSED') ? pausedStateBefore : apresState;
+        if (!apresActiveDuration || apresActiveDuration <= 0) return;
+        const targetSec = ratio * apresActiveDuration;
+
+        if (st === 'MUSICA' && bufferPart1) iniciarPart1At(targetSec);
+        else if (st === 'LOOPING' && bufferLoop) {
+            if (sourceLoop) { try { sourceLoop.stop(); } catch(e){} sourceLoop = null; }
+            entrarNoLoopInstrumental(targetSec);
+            startGlobalTimer();
+        } else if (st === 'CLIMAX' && bufferClimax) iniciarClimaxAt(targetSec);
+
+        if (apresState === 'PAUSED') {
+            apresPauseElapsed = targetSec;
+            if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+        }
+        updateUiTime(targetSec, apresActiveDuration);
+    }
+
+    let isScrubbing = false;
+    progressBarBg.addEventListener('pointerdown', e => { isScrubbing = true; progressBarBg.setPointerCapture(e.pointerId); buscarNaBarra(e.clientX); });
+    progressBarBg.addEventListener('pointermove', e => { if (isScrubbing) buscarNaBarra(e.clientX); });
+    progressBarBg.addEventListener('pointerup', e => { if (isScrubbing) { isScrubbing = false; buscarNaBarra(e.clientX); } });
+    progressBarBg.addEventListener('pointercancel', () => { isScrubbing = false; });
+
+    function triggerUnifiedAction(action) {
+        switch (action) {
+            case 'play':
+                if (activeEngineMode === 'apres') { if (!btnPlayApres.disabled) iniciarApresentacao(); }
+                else { if (!btnPlayStems.disabled) btnPlayStems.click(); }
+                break;
+            case 'pausePlay':
+                if (activeEngineMode === 'apres') alternarPauseApres();
+                else { if (!btnPlayStems.disabled) btnPlayStems.click(); }
+                break;
+            case 'climaxOrFill1':
+                if (activeEngineMode === 'apres') dispararClimax();
+                else { if (!btnFill1.disabled) btnFill1.click(); }
+                break;
+            case 'fill2':
+                if (activeEngineMode === 'stems' && !btnFill2.disabled) btnFill2.click();
+                break;
+            case 'fill3':
+                if (activeEngineMode === 'stems' && !btnFill3.disabled) btnFill3.click();
+                break;
+            case 'stop':
+                if (activeEngineMode === 'apres') pararTudoGlobal();
+                else { if (!btnStopStems.disabled) btnStopStems.click(); }
+                break;
+            case 'nextSong':
+                if (!btnNextSong.disabled) btnNextSong.click();
+                break;
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const rawKey = e.key;
+        const key = rawKey.toLowerCase();
+
+        const testBox = document.getElementById('testPedalBox');
+        if (testBox) {
+            testBox.classList.add('active');
+            testBox.innerHTML = `✅ SINAL RECEBIDO! Tecla: <b>"${rawKey}"</b> (code: ${e.code})`;
+            setTimeout(() => testBox.classList.remove('active'), 1200);
+        }
+
+        if ([' ', 'pagedown', 'pageup', 'arrowup', 'arrowdown', 'enter'].includes(key)) {
+            e.preventDefault();
+        }
+
+        if (pedalConfig[key]) {
+            triggerUnifiedAction(pedalConfig[key]);
+            return;
+        }
+
+        switch (key) {
+            case ' ':
+            case 'enter': triggerUnifiedAction('play'); break;
+            case 'escape': triggerUnifiedAction('stop'); break;
+        }
+    });
+
+    let wakeLock = null;
+    async function solicitarWakeLock() {
+        if ('wakeLock' in navigator) {
+            try {
+                if (wakeLock && !wakeLock.released) return;
+                wakeLock = await navigator.wakeLock.request('screen');
+                wakeLock.addEventListener('release', () => { wakeLock = null; });
+            } catch (err) {}
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        loadConfigs();
+        solicitarWakeLock();
+    });
+
+    ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
+        document.addEventListener(evt, () => {
+            if (!wakeLock || wakeLock.released) solicitarWakeLock();
+        }, { passive: true });
+    });
+
+    document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'visible') await solicitarWakeLock();
+    });
+</script>
+</body>
+</html>
